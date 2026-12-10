@@ -407,7 +407,7 @@ describe("movie club spotlight", () => {
     );
 
     const heading = screen.getByRole("heading", {
-      name: "This month's movie is..",
+      name: "And the winner is...",
       level: 2,
     });
     const spotlight = screen.getByRole("button", { name: "Heat" });
@@ -424,10 +424,57 @@ describe("movie club spotlight", () => {
     show([open(2, "Heat")], createApi(), false, "user", "#movieclub");
 
     expect(
-      screen.queryByRole("heading", { name: "This month's movie is.." }),
+      screen.queryByRole("heading", { name: "And the winner is..." }),
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Heat" })).toBeNull();
     expect(screen.getByText("Heat")).toBeTruthy();
+  });
+
+  it.each([2, 3])(
+    "shows all %i tied picks above the grid under one tie heading",
+    (count) => {
+      const winners = ["Heat", "Ran", "Arrival"]
+        .slice(0, count)
+        .map((title, index) => open(index + 2, title, true));
+      show(
+        [...winners, open(5, "Alien")],
+        createApi(),
+        false,
+        "user",
+        "#movieclub",
+        true,
+      );
+
+      const heading = screen.getByRole("heading", {
+        name: "There's been a tie!",
+        level: 2,
+      });
+      expect(screen.queryByText("And the winner is...")).toBeNull();
+      for (const winner of winners) {
+        const title = winner.movie.details.title;
+        const card = screen.getByRole("button", { name: title });
+        expect(heading.nextElementSibling?.contains(card)).toBe(true);
+        expect(screen.getAllByText(title)).toHaveLength(1);
+        fireEvent.click(card);
+        expect(
+          screen.getByRole("region", { name: `Discussion about ${title}` }),
+        ).toBeTruthy();
+      }
+      expect(screen.getByText("Alien")).toBeTruthy();
+    },
+  );
+
+  it("does not show an empty-list warning when every nomination is a pick", () => {
+    show(
+      [open(2, "Heat", true), open(3, "Ran", true)],
+      createApi(),
+      false,
+      "user",
+      "#movieclub",
+    );
+
+    expect(screen.getByText("There's been a tie!")).toBeTruthy();
+    expect(screen.queryByText("No movies match these filters.")).toBeNull();
   });
 
   it("tolerates cached nominations without the pick flag", () => {

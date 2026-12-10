@@ -32,8 +32,6 @@ export const isClubPick = ({ extensions }: Pick<Nomination, "extensions">) =>
 export interface MovieClubTheatreExtension {
   /** One nomination id per vote, by month then user, like `{ "2026-11": { [userId]: [3, 3, 7] } }`. */
   votes?: Record<string, Record<string, number[]>>;
-  /** The movie id chosen for each month, like `{ "2026-11": 42 }`. */
-  picks?: Record<string, number>;
   cycle?: string;
 }
 

@@ -18,7 +18,7 @@ import {
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { map, mod, set, updateAll, valueOr } from "shades";
 import { z } from "zod";
-import { closesTomorrow, cycleOf } from "./cycle";
+import { closesTomorrow, cycleOf, previousCycleOf } from "./cycle";
 import {
   emptyNominationClubExtensions,
   MovieClubNominationExtension,
@@ -212,8 +212,11 @@ const hooks: ExtensionHooks = {
   decorate: async (theatre, list) => {
     const club = await clubData(theatre.id);
     const votes = votesOf(club);
-    const cycle = cycleOf(new Date());
-    const pickedMovieId = club.picks?.[cycle];
+    const picks = leadersOf(
+      list,
+      club.votes?.[previousCycleOf(new Date())] ?? {},
+    );
+    const pickedIds = map("id")(picks);
     const voterIds = Object.keys(votes);
     const people = voterIds.length
       ? await getDb()
@@ -244,7 +247,7 @@ const hooks: ExtensionHooks = {
           movieclub: {
             ...(nomination.extensions?.movieclub ?? {}),
             voters,
-            isPick: nomination.movieId === pickedMovieId,
+            isPick: pickedIds.includes(nomination.id),
           },
         },
       };

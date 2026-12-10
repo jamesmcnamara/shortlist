@@ -569,7 +569,9 @@ describe("movie club voters on nominations", () => {
     expect(await votersFor(watched.id)).toEqual([]);
   });
 
-  it("marks only this month's pick, even once it's been watched", async () => {
+  it("derives this month's pick from last month's votes, even once it's watched", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime("2026-12-15T12:00:00Z");
     const [pick, lastMonths, other] = await nominateMany(3);
     await db
       .update(nominations)
@@ -580,9 +582,13 @@ describe("movie club voters on nominations", () => {
       .set({
         extensions: {
           movieclub: {
-            picks: {
-              [cycleOf(new Date())]: pick.movieId,
-              "2000-01": lastMonths.movieId,
+            votes: {
+              "2026-11": {
+                [ALICE]: [pick.id, pick.id, other.id],
+                [BOB]: [pick.id, other.id],
+              },
+              "2026-10": { [ALICE]: [lastMonths.id] },
+              "2026-12": { [ALICE]: [other.id, other.id, other.id] },
             },
           },
         },
@@ -596,6 +602,60 @@ describe("movie club voters on nominations", () => {
     expect(picks.get(pick.id)).toBe(true);
     expect(picks.get(lastMonths.id)).toBe(false);
     expect(picks.get(other.id)).toBe(false);
+  });
+
+  it("marks every tied winner and ignores votes for deleted or other-list nominations", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime("2027-01-15T12:00:00Z");
+    const [first, second, third, loser, removed] = await nominateMany(5);
+    const outside = await nominate(OWNER, 6, {}, PLAIN);
+    await db.delete(nominations).where(eq(nominations.id, removed.id));
+    await db
+      .update(theatres)
+      .set({
+        extensions: {
+          movieclub: {
+            votes: {
+              "2026-12": {
+                [ALICE]: [first.id, first.id, second.id, second.id, loser.id],
+                [BOB]: [third.id, third.id, removed.id, removed.id, removed.id],
+                [OWNER]: [outside.id, outside.id, outside.id],
+              },
+            },
+          },
+        },
+      })
+      .where(eq(theatres.id, CLUB));
+
+    expect(map("id")((await listed()).filter(isClubPick))).toEqual(
+      expect.arrayContaining([first.id, second.id, third.id]),
+    );
+    expect((await listed()).filter(isClubPick)).toHaveLength(3);
+  });
+
+  it.each<Record<string, number[]> | undefined>([
+    undefined,
+    {},
+    { [ALICE]: [] },
+  ])("shows no pick without votes last month (%j)", async (previousVotes) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime("2026-12-15T12:00:00Z");
+    const nomination = await nominate(OWNER, 1);
+    await db
+      .update(theatres)
+      .set({
+        extensions: {
+          movieclub: {
+            votes: {
+              ...(previousVotes ? { "2026-11": previousVotes } : {}),
+              "2026-12": { [ALICE]: [nomination.id] },
+            },
+          },
+        },
+      })
+      .where(eq(theatres.id, CLUB));
+
+    expect((await listed()).some(isClubPick)).toBe(false);
   });
 
   it("adds nothing to lists that aren't movie clubs", async () => {

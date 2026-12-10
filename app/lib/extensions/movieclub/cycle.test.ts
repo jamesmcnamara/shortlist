@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closesTomorrow, cycleOf } from "./cycle";
+import { closesTomorrow, cycleOf, previousCycleOf } from "./cycle";
 
 describe("cycleOf", () => {
   it.each([
@@ -11,6 +11,18 @@ describe("cycleOf", () => {
     ["2027-01-01T08:00:00Z", "2027-01"],
   ])("puts %s in %s (months roll over at midnight Pacific)", (iso, cycle) => {
     expect(cycleOf(new Date(iso))).toBe(cycle);
+  });
+});
+
+describe("previousCycleOf", () => {
+  it.each([
+    ["2026-03-01T07:59:59Z", "2026-01"],
+    ["2026-03-01T08:00:00Z", "2026-02"],
+    ["2026-04-01T07:00:00Z", "2026-03"],
+    ["2027-01-01T07:59:59Z", "2026-11"],
+    ["2027-01-01T08:00:00Z", "2026-12"],
+  ])("finds the previous Pacific month for %s", (iso, cycle) => {
+    expect(previousCycleOf(new Date(iso))).toBe(cycle);
   });
 });
 

@@ -805,6 +805,13 @@ count, so a new month starts everyone over without clearing anything. Votes for
 movies that were removed or watched are given back. Each nomination a list shows carries its voters in
 `nomination.extensions.movieclub.voters`, with one person entry per vote.
 
+This month's picks are calculated from the previous month's votes, not stored
+separately in extension state. Every nomination tied for the most votes gets a
+spotlight card, including winners that have since been marked watched. A tie
+shows "There's been a tie!" instead of "And the winner is...". With no votes
+for remaining nominations last month, there is no pick. Deleted nominations
+are ignored.
+
 The club adds two notification kinds, each of which members can turn off in
 Settings:
 

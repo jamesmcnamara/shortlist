@@ -166,8 +166,11 @@ export function Theatre({
   const focused = when(focusedId)(find({ id: focusedId })(nominees));
 
   const cycle = cycleOf(new Date());
-  const pick = when(isClub)(nominees.find(isClubPick));
-  const others = pick ? nominees.filter((nom) => nom !== pick) : nominees;
+  const picks = useMemo(
+    () => (isClub ? nominees.filter(isClubPick) : []),
+    [isClub, nominees],
+  );
+  const others = nominees.filter((nom) => !picks.includes(nom));
 
   const pickedNoms = filter({
     movie: {
@@ -242,12 +245,12 @@ export function Theatre({
         fuse
           .search(query)
           .map(({ item }) => item)
-          .filter((nom) => !nom.completedAt && nom !== pick),
+          .filter((nom) => !nom.completedAt && !picks.includes(nom)),
         viewState,
         viewContext,
         additionalSorts,
       ),
-    [nominees, pick, query, viewState, viewContext, additionalSorts],
+    [nominees, picks, query, viewState, viewContext, additionalSorts],
   );
 
   const visibleIds = filter(Boolean)(
@@ -332,11 +335,11 @@ export function Theatre({
           </div>
         )}
 
-        {pick && (
+        {picks.length > 0 && (
           <MovieClubSpotlight
-            nomination={pick}
+            nominations={picks}
             cycle={cycle}
-            onOpen={() => openDiscussion(pick.id)}
+            onOpen={openDiscussion}
           />
         )}
 
@@ -356,7 +359,7 @@ export function Theatre({
             {message || notice}
           </div>
         )}
-        {visible.length === 0 && !(pick && others.length === 0) && (
+        {visible.length === 0 && !(picks.length > 0 && others.length === 0) && (
           <p className={styles.message} role="status">
             {others.length === 0
               ? `Nothing here yet.${canNominate ? " Add the first movie." : ""}`

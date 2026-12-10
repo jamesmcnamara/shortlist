@@ -12,6 +12,11 @@ export function cycleOf(date: Date): string {
   return `${year}-${month}`;
 }
 
+export function previousCycleOf(date: Date): string {
+  const [year, month] = cycleOf(date).split("-").map(Number);
+  return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Whether tomorrow, Pacific, is the last day of the month, when nominations close. */
