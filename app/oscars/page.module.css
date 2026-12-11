@@ -1,5 +1,5 @@
 .shell {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--bottom-nav-height));
   padding: 1.5rem 0 4rem;
 }
 

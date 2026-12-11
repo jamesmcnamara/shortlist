@@ -1,5 +1,5 @@
 .detail {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--bottom-nav-height));
   background: var(--surface);
 }
 

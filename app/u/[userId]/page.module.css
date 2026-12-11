@@ -1,7 +1,7 @@
 .shell {
   display: grid;
   place-items: start center;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--bottom-nav-height));
   padding: 1.5rem 1.25rem;
 }
 

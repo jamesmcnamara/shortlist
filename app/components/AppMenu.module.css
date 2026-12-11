@@ -56,12 +56,7 @@
   cursor: progress;
 }
 
-.extraSettings {
-  display: grid;
-}
-
-.menuPanel[hidden],
-.extraSettings[hidden] {
+.menuPanel[hidden] {
   display: none;
 }
 
@@ -72,10 +67,4 @@
   color: var(--danger);
   font-size: 0.8625rem;
   line-height: 1.5;
-}
-
-.divider {
-  border: none;
-  height: 2px;
-  background-color: #ccc;
 }

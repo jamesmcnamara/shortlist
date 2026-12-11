@@ -28,9 +28,6 @@ vi.mock("@/lib/auth/client", () => ({
     }),
   },
 }));
-vi.mock("@/app/lib/data/queries", () => ({
-  useTheatres: () => ({ data: [] }),
-}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
@@ -52,7 +49,6 @@ const openMenu = () =>
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
 const start = () => {
   openMenu();
-  fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
   fireEvent.click(screen.getByRole("button", { name: /Refresh movies/i }));
 };
 const menu = () =>
@@ -202,7 +198,6 @@ describe("bulk movie refresh", () => {
   it("does not offer bulk refresh outside a theatre", () => {
     render(<AppMenu />);
     openMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
     expect(screen.queryByRole("button", { name: "Refresh movies" })).toBeNull();
   });
 });

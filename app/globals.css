@@ -25,6 +25,7 @@
   --on-dark: #ffffff;
   --radius-pill: 62.4375rem;
   --shadow: 0 0.75rem 1.75rem rgba(43, 43, 73, 0.08);
+  --bottom-nav-height: 0px;
 }
 
 * {

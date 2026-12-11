@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { MotionProvider } from "./components/MotionProvider";
+import { BottomNav } from "./components/BottomNav";
 import "./globals.css";
 import { DataProvider } from "./lib/data/DataProvider";
 
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#386d87",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -33,7 +35,10 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <MotionProvider>
-          <DataProvider>{children}</DataProvider>
+          <DataProvider>
+            {children}
+            <BottomNav />
+          </DataProvider>
         </MotionProvider>
         <SpeedInsights />
       </body>

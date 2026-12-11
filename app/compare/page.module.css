@@ -1,6 +1,6 @@
 .shell {
   width: min(100% - 2rem, 40rem);
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--bottom-nav-height));
   margin: 0 auto;
   padding: 1.5rem 0 4rem;
 }

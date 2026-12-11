@@ -14,26 +14,6 @@ const data = vi.hoisted(() => ({
   signOut: vi.fn(),
   userId: "alice",
   userName: "Alice",
-  theatres: [
-    {
-      id: "ordinary",
-      name: "Watchlist",
-      watchlistFor: null,
-      path: "/u/@alice/ordinary",
-    },
-    {
-      id: "bobs",
-      name: "Watchlist",
-      watchlistFor: "bob",
-      path: "/u/@bob/watchlist",
-    },
-    {
-      id: "alices",
-      name: "Renamed movies",
-      watchlistFor: "alice",
-      path: "/u/@alice/watchlist",
-    },
-  ],
 }));
 
 vi.mock("@/lib/auth/client", () => ({
@@ -55,9 +35,6 @@ vi.mock("@/lib/auth/client", () => ({
 vi.mock("@/app/lib/push", () => ({
   disconnectDeviceNotifications: data.disconnect,
 }));
-vi.mock("@/app/lib/data/queries", () => ({
-  useTheatres: () => ({ data: data.theatres }),
-}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
@@ -72,12 +49,9 @@ it("offers sign-in without a global directory to signed-out visitors", () => {
   data.userId = "";
   render(<AppMenu />);
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  expect(screen.queryByRole("menuitem", { name: "All Theatres" })).toBeNull();
-  expect(screen.queryByRole("menuitem", { name: "My Theatres" })).toBeNull();
   expect(
     screen.getByRole("menuitem", { name: "Sign in" }).getAttribute("href"),
   ).toBe("/auth/sign-in");
-  expect(screen.queryByRole("menuitem", { name: "New Theatre" })).toBeNull();
 });
 
 it.each([true, false])("only shows settings to members (%s)", (isMember) => {
@@ -92,35 +66,23 @@ it.each([true, false])("only shows settings to members (%s)", (isMember) => {
   );
 });
 
-describe("watchlist menu link", () => {
-  it("links to the user's theatres", () => {
-    render(<AppMenu />);
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(
-      screen
-        .getByRole("menuitem", { name: "My Theatres" })
-        .getAttribute("href"),
-    ).toBe("/u/@alice");
-  });
+it("leaves navigation to the bottom bar and shows every item without expanding", () => {
+  render(<AppMenu />);
+  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  for (const name of ["Home Theatre", "My Theatres", "New Theatre"]) {
+    expect(screen.queryByRole("menuitem", { name })).toBeNull();
+  }
+  expect(screen.queryByRole("button", { name: "Extra Settings" })).toBeNull();
+  expect(
+    screen.getByRole("menuitem", { name: "Feedback" }).getAttribute("href"),
+  ).toBe("/feedback");
+  expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
+});
 
-  it("links to the current user's designated theatre even when renamed", () => {
-    render(<AppMenu />);
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(
-      screen
-        .getByRole("menuitem", { name: "Home Theatre" })
-        .getAttribute("href"),
-    ).toBe("/u/@alice/watchlist");
-    const link = screen.getByRole("menuitem", { name: "Home Theatre" });
-    link.addEventListener("click", (event) => event.preventDefault());
-    fireEvent.click(link);
-    expect(screen.queryByRole("menu")).toBeNull();
-  });
-
+describe("sign out", () => {
   it("disconnects this device before signing out", async () => {
     render(<AppMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     await waitFor(() => expect(data.signOut).toHaveBeenCalledOnce());
     expect(data.disconnect).toHaveBeenCalledOnce();
@@ -133,7 +95,6 @@ describe("watchlist menu link", () => {
     data.disconnect.mockRejectedValue(new Error("Network unavailable"));
     render(<AppMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Unable to sign out safely.",
@@ -145,17 +106,14 @@ describe("watchlist menu link", () => {
 it("does not offer bulk Wikipedia refresh", () => {
   render(<AppMenu theatre={{ id: "ordinary", path: "/u/@alice/ordinary" }} />);
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
   expect(
     screen.queryByRole("button", { name: /Refresh Wikipedia/i }),
   ).toBeNull();
 });
 
-it("always includes the Oscars archive in Extra Settings outside a theatre", () => {
+it("includes the Oscars archive outside a theatre", () => {
   render(<AppMenu />);
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  expect(screen.queryByRole("menuitem", { name: "Oscars" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
   const link = screen.getByRole("menuitem", { name: "Oscars" });
   expect(link.getAttribute("href")).toBe("/oscars");
   link.addEventListener("click", (event) => event.preventDefault());
@@ -180,7 +138,7 @@ describe("share menu item", () => {
   });
 
   describe("additional menu items", () => {
-    it("opens the import panel through Extra Settings", () => {
+    it("opens the import panel from the menu", () => {
       const onClick = vi.fn();
       render(
         <AppMenu
@@ -193,10 +151,6 @@ describe("share menu item", () => {
         screen.queryByRole("button", { name: "Import Movies" }),
       ).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-      expect(
-        screen.queryByRole("button", { name: "Import Movies" }),
-      ).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Extra Settings" }));
       fireEvent.click(screen.getByRole("button", { name: "Import Movies" }));
       expect(onClick).toHaveBeenCalledOnce();
     });
