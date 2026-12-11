@@ -89,3 +89,70 @@
   font-weight: 700;
   text-align: center;
 }
+
+.recents {
+  margin-top: 1.5rem;
+}
+
+.recents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9344rem;
+}
+
+.recentList {
+  display: grid;
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recentCard {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.recentCard:hover {
+  border-color: var(--accent-soft);
+}
+
+.recentCard > img,
+.noPoster {
+  flex: 0 0 2.625rem;
+  width: 2.625rem;
+  height: 3.875rem;
+  border-radius: 0.25rem;
+  object-fit: cover;
+}
+
+.noPoster {
+  display: grid;
+  place-items: center;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 0.6469rem;
+  text-align: center;
+}
+
+.recentCopy {
+  display: grid;
+  min-width: 0;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.recentCopy strong {
+  font-size: 0.9344rem;
+}
+
+.recentCopy > span {
+  color: var(--muted);
+  font-size: 0.7906rem;
+}

@@ -36,6 +36,10 @@ Movies have public detail pages at `/m/<movie-id>` (the stored movie ID, not
 the TMDB ID). Selecting a Search result updates the URL without reloading or
 discarding the search. Back and Forward restore the search or selected movie;
 refreshing or sharing the movie URL loads its standalone detail page.
+When the search box is empty, Search shows cards for the ten most recently
+opened search results, newest first. Selecting a movie again moves it to the
+top. Only the movie ID, title, poster URL, and release date are saved in this
+browser's local storage; recent cards open the current movie detail page.
 
 Apply migration `0028_rare_lady_bullseye.sql` before deploying these routes.
 It backfills handles and theatre slugs without changing names, memberships,

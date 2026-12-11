@@ -13,6 +13,8 @@ import { useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import styles from "./Search.module.css";
 import { useMovieSearchHistory } from "@/app/lib/useMovieSearchHistory";
+import { useRecentMovies } from "@/app/lib/useRecentMovies";
+import Link from "next/link";
 
 /** Movie search with the add-to-lists sheet. */
 export function Search() {
@@ -21,6 +23,7 @@ export function Search() {
   const [error, setError] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const { selected, selectMovie, closeMovie } = useMovieSearchHistory();
+  const { recentMovies, rememberMovie } = useRecentMovies();
   const [addingMovie, setAddingMovie] = useState<Movie | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
 
@@ -60,6 +63,16 @@ export function Search() {
 
   function onAdded(count: number) {
     setStatusMessage(`Added to ${count} list${count === 1 ? "" : "s"}.`);
+  }
+
+  function onSelect(movie: Movie) {
+    rememberMovie({
+      id: movie.id,
+      title: movie.details.title,
+      posterUrl: movie.details.posterUrl ?? null,
+      releaseDate: movie.details.release_date ?? "",
+    });
+    selectMovie(movie);
   }
 
   return (
@@ -105,6 +118,41 @@ export function Search() {
               </p>
             )}
 
+            {query.length === 0 && recentMovies.length > 0 && (
+              <section
+                className={styles.recents}
+                aria-labelledby="recent-movies"
+              >
+                <h2 id="recent-movies">Recent searches</h2>
+                <ul className={styles.recentList}>
+                  {recentMovies.map((movie) => (
+                    <li key={movie.id}>
+                      <Link
+                        href={`/m/${movie.id}`}
+                        className={styles.recentCard}
+                        aria-label={`Open ${movie.title}`}
+                        onClick={() => rememberMovie(movie)}
+                      >
+                        {movie.posterUrl ? (
+                          <img src={movie.posterUrl} alt="" />
+                        ) : (
+                          <span className={styles.noPoster} aria-hidden="true">
+                            No poster
+                          </span>
+                        )}
+                        <span className={styles.recentCopy}>
+                          <strong>{movie.title}</strong>
+                          <span>
+                            {movie.releaseDate.slice(0, 4) || "Year unknown"}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {statusMessage && (
               <p className={styles.status} role="status">
                 {statusMessage}
@@ -115,7 +163,7 @@ export function Search() {
               results={results}
               isLoading={isSearching}
               error={error}
-              onSelect={selectMovie}
+              onSelect={onSelect}
               onAdd={setAddingMovie}
             />
           </div>
