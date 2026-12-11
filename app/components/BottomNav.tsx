@@ -23,24 +23,8 @@ export function BottomNav() {
   return (
     <nav className={styles.nav} aria-label="Main navigation">
       <div className={styles.items}>
-        <NavLink href="/" label="Search" current={pathname === "/"}>
-          <MagnifyingGlass />
-        </NavLink>
-        <NavLink
-          href={theatresPath ?? signIn}
-          label="My theatres"
-          current={pathname === theatresPath}
-          disabled={isPending || Boolean(userId && !theatresPath)}
-        >
-          <Theatres />
-        </NavLink>
-        <NavLink
-          href="/theatres/new"
-          label="New shortlist"
-          current={pathname === "/theatres/new"}
-          create
-        >
-          <NewTheatre />
+        <NavLink href="/oscars" label="Oscars" current={pathname === "/oscars"}>
+          <Oscars />
         </NavLink>
         {userId && !watchlist ? (
           <button
@@ -71,8 +55,24 @@ export function BottomNav() {
             <WatchlistPaths />
           </NavLink>
         )}
-        <NavLink href="/oscars" label="Oscars" current={pathname === "/oscars"}>
-          <Oscars />
+        <NavLink
+          href="/theatres/new"
+          label="New shortlist"
+          current={pathname === "/theatres/new"}
+          create
+        >
+          <NewTheatre />
+        </NavLink>
+        <NavLink
+          href={theatresPath ?? signIn}
+          label="My theatres"
+          current={pathname === theatresPath}
+          disabled={isPending || Boolean(userId && !theatresPath)}
+        >
+          <Theatres />
+        </NavLink>
+        <NavLink href="/" label="Search" current={pathname === "/"}>
+          <MagnifyingGlass />
         </NavLink>
       </div>
     </nav>
