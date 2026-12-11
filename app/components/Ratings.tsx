@@ -90,7 +90,7 @@ export function Ratings({ movieTitle, services, wikipediaUrl }: RatingProps) {
       ))}
       {wikipediaUrl && (
         <a
-          className={styles.rating}
+          className={`${styles.rating} ${styles.iconLink}`}
           href={wikipediaUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -102,7 +102,7 @@ export function Ratings({ movieTitle, services, wikipediaUrl }: RatingProps) {
       )}
       {sixDegreesUrl && (
         <Link
-          className={`${styles.rating} ${styles.sixDegrees}`}
+          className={`${styles.rating} ${styles.iconLink} ${styles.sixDegrees}`}
           href={sixDegreesUrl}
           aria-label={`Open ${movieTitle} in 6 Degrees`}
           title="6 Degrees"

@@ -50,11 +50,6 @@ vi.mock("@/app/components/SearchResults", () => ({
     </div>
   ),
 }));
-vi.mock("@/app/components/NominationForm", () => ({
-  NominationForm: ({ onSubmit }: { onSubmit: (comment: string) => void }) => (
-    <button onClick={() => onSubmit("A classic")}>Save recommendation</button>
-  ),
-}));
 afterEach(cleanup);
 const props = {
   state: { sort: "recent", filters: [] },
@@ -88,9 +83,12 @@ it("preserves expanding movie search, duplicate notices and Escape", async () =>
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-it("keeps movie quick-add and recommendation submission in the wrapper", async () => {
+it("keeps quick-add inline and opens movie details when selecting a result", async () => {
   const nominate = vi.fn().mockResolvedValue(true);
-  render(<TestViewControls {...props} onNominate={nominate} />);
+  const select = vi.fn();
+  render(
+    <TestViewControls {...props} onNominate={nominate} onSelect={select} />,
+  );
   const input = screen.getByRole("textbox");
   fireEvent.change(input, { target: { value: "Alien" } });
   fireEvent.click(screen.getByRole("button", { name: "Quick add Alien" }));
@@ -98,15 +96,9 @@ it("keeps movie quick-add and recommendation submission in the wrapper", async (
   await waitFor(() => expect((input as HTMLInputElement).value).toBe(""));
   fireEvent.change(input, { target: { value: "Alien" } });
   fireEvent.click(screen.getByRole("button", { name: "Select Alien" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save recommendation" }));
-  await waitFor(() =>
-    expect(nominate).toHaveBeenCalledWith(movie, "A classic"),
-  );
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("button", { name: "Save recommendation" }),
-    ).toBeNull(),
-  );
+  expect(select).toHaveBeenCalledWith(movie);
+  expect((input as HTMLInputElement).value).toBe("");
+  expect(nominate).toHaveBeenCalledTimes(1);
 });
 
 it("keeps movie sorting and filtering available without nomination access", () => {

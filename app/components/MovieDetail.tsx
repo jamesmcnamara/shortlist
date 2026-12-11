@@ -1,6 +1,6 @@
 import { formatRuntime, tmdbImageUrl } from "@/app/lib/utils";
 import type { Movie } from "@/src/db/schema";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BoxOffice } from "./BoxOffice";
 import styles from "./MovieDetail.module.css";
 import { MovieRefresh } from "./MovieRefresh";
@@ -13,6 +13,8 @@ interface MovieDetailProps {
   movie: Movie;
   onBack: () => void;
   onAdd?: (movie: Movie) => void;
+  backLabel?: string;
+  children?: ReactNode;
 }
 
 /** Full-screen, richly rendered view of a single movie's details. */
@@ -20,6 +22,8 @@ export function MovieDetail({
   movie: initialMovie,
   onBack,
   onAdd,
+  backLabel = "Back to search",
+  children,
 }: MovieDetailProps) {
   const [movie, setMovie] = useState(initialMovie);
   useEffect(() => setMovie(initialMovie), [initialMovie]);
@@ -44,7 +48,7 @@ export function MovieDetail({
           className={styles.back}
           type="button"
           onClick={onBack}
-          aria-label="Back to search"
+          aria-label={backLabel}
         >
           <BackIcon />
         </button>
@@ -129,6 +133,7 @@ export function MovieDetail({
           <Streaming availability={details.justWatch} />
         </div>
         <Trivia trivia={details.trivia} titleClassName={styles.sectionTitle} />
+        {children}
       </div>
     </MovieRefresh>
   );

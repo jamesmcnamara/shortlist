@@ -17,13 +17,6 @@ const grid = vi.hoisted(() => ({
   mount: vi.fn(),
   unmount: vi.fn(),
 }));
-const motion = vi.hoisted(() => ({ reducedMotion: false }));
-
-vi.mock("motion/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("motion/react")>()),
-  useReducedMotion: () => motion.reducedMotion,
-}));
-
 // Wraps the real grid so the tests can see how it's used without changing it.
 vi.mock("./MovieGrid", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./MovieGrid")>();
@@ -39,14 +32,10 @@ vi.mock("./MovieGrid", async (importOriginal) => {
   };
 });
 
-const scrollIntoView = vi.fn();
-
 beforeEach(() => {
   vi.clearAllMocks();
-  motion.reducedMotion = false;
   // motion calls this after measuring `height: auto`, and jsdom doesn't have it
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-  Element.prototype.scrollIntoView = scrollIntoView;
 });
 afterEach(() => {
   cleanup();
@@ -82,16 +71,14 @@ const suggestion = (
 const setup = (batches: Nomination[][] = [], existing = new Set<number>()) => {
   const onSuggest = vi.fn<(exclude: string[]) => Promise<Nomination[]>>();
   batches.forEach((batch) => onSuggest.mockResolvedValueOnce(batch));
-  const onNominate = vi
-    .fn<(movie: Movie, comment: string) => Promise<void>>()
-    .mockResolvedValue(undefined);
+  const onSelect = vi.fn<(movie: Movie, comment: string) => void>();
   const ui = (ids: Set<number>) => (
-    <Suggestions existing={ids} onSuggest={onSuggest} onNominate={onNominate} />
+    <Suggestions existing={ids} onSuggest={onSuggest} onSelect={onSelect} />
   );
   const view = render(ui(existing));
   return {
     onSuggest,
-    onNominate,
+    onSelect,
     setExisting: (ids: Set<number>) => view.rerender(ui(ids)),
   };
 };
@@ -105,10 +92,6 @@ const cardNames = () =>
     .queryAllByRole("button", { name: /Review suggestion/ })
     .map((button) => button.getAttribute("aria-label"));
 const status = () => screen.getByRole("status").textContent;
-const note = () =>
-  screen.findByRole("textbox", {
-    name: "Why should we watch it?",
-  }) as Promise<HTMLTextAreaElement>;
 
 describe("suggest button", () => {
   it("starts with a prompt and no movies", () => {
@@ -139,12 +122,12 @@ describe("suggest button", () => {
   });
 
   it("keeps the same grid mounted whether or not it has movies", async () => {
-    setup([[suggestion(1, "Heat")]]);
+    const { setExisting } = setup([[suggestion(1, "Heat")]]);
     expect(grid.mount).toHaveBeenCalledTimes(1);
 
     suggest();
     fireEvent.click(await card("Heat"));
-    fireEvent.click(await screen.findByRole("button", { name: /Add movie/ }));
+    setExisting(new Set([100]));
     await waitFor(() => expect(cardNames()).toEqual([]));
 
     expect(grid.mount).toHaveBeenCalledTimes(1);
@@ -285,9 +268,9 @@ describe("what comes back", () => {
   });
 });
 
-describe("adding a suggestion", () => {
-  it("opens the add form with the reason as the note", async () => {
-    setup([
+describe("opening a suggestion", () => {
+  it("passes the movie and its suggested nomcom to the detail screen", async () => {
+    const { onSelect } = setup([
       [
         suggestion(1, "Heat", "A crew and a cop."),
         suggestion(2, "Ronin", "Spies and cars."),
@@ -296,190 +279,26 @@ describe("adding a suggestion", () => {
 
     suggest();
     fireEvent.click(await card("Heat"));
-    expect((await note()).value).toBe("A crew and a cop.");
-    expect(screen.getByRole("heading", { name: "Heat" })).toBeTruthy();
-
+    expect(onSelect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 1 }),
+      "A crew and a cop.",
+    );
     fireEvent.click(await card("Ronin"));
-    await waitFor(() => expect(screen.getAllByRole("textbox")).toHaveLength(1));
-    expect((await note()).value).toBe("Spies and cars.");
-  });
-
-  it("scrolls the section to the top of the screen once the form has opened", async () => {
-    setup([[suggestion(1, "Heat"), suggestion(2, "Ronin")]]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    expect(scrollIntoView).not.toHaveBeenCalled();
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(await card("Ronin"));
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
-
-    const section = screen.getByRole("region", { name: "Suggestions" });
-    expect(scrollIntoView.mock.contexts).toEqual([section, section]);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({
-      behavior: "smooth",
-      block: "start",
-    });
-  });
-
-  it("jumps instead of gliding for reduced motion", async () => {
-    motion.reducedMotion = true;
-    setup([[suggestion(1, "Heat")]]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
-    expect(scrollIntoView).toHaveBeenCalledWith({
-      behavior: "auto",
-      block: "start",
-    });
-  });
-
-  it("does not scroll if the form is closed before it finishes opening", async () => {
-    setup([[suggestion(1, "Heat")]]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel nomination" }));
-    await new Promise((resolve) => setTimeout(resolve, 400));
-
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 2 }),
+      "Spies and cars.",
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("starts with an empty note when there was no reason", async () => {
-    setup([[suggestion(1, "Heat", null)]]);
+    const { onSelect } = setup([[suggestion(1, "Heat", null)]]);
 
     suggest();
     fireEvent.click(await card("Heat"));
-    expect((await note()).value).toBe("");
-  });
-
-  it("adds with the edited note, then drops the suggestion and closes the form", async () => {
-    const { onNominate } = setup([
-      [suggestion(1, "Heat", "A crew and a cop."), suggestion(2, "Ronin")],
-    ]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    fireEvent.change(await note(), {
-      target: { value: "Pacino and De Niro." },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-
-    await waitFor(() =>
-      expect(onNominate).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 1 }),
-        "Pacino and De Niro.",
-      ),
+    expect(onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1 }),
+      "",
     );
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-    await waitFor(() =>
-      expect(cardNames()).toEqual(["Review suggestion: Ronin"]),
-    );
-  });
-
-  it("shows progress on the form, not on the suggest button", async () => {
-    const { onNominate } = setup([[suggestion(1, "Heat")]]);
-    const pending = Promise.withResolvers<void>();
-    onNominate.mockReturnValueOnce(pending.promise);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    await note();
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-
-    const adding = await screen.findByRole("button", { name: /Adding/ });
-    expect((adding as HTMLButtonElement).disabled).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Suggest" }).getAttribute("aria-busy"),
-    ).toBe("false");
-
-    pending.resolve();
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-  });
-
-  it("keeps the form usable while more suggestions load", async () => {
-    const { onSuggest } = setup([[suggestion(1, "Heat")]]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    await note();
-    const pending = Promise.withResolvers<Nomination[]>();
-    onSuggest.mockReturnValueOnce(pending.promise);
-    suggest();
-
-    const add = screen.getByRole("button", { name: /Add movie/ });
-    expect((add as HTMLButtonElement).disabled).toBe(false);
-    pending.resolve([]);
-    await screen.findByRole("button", { name: "Suggest" });
-  });
-
-  it("keeps the form open with the error when adding fails, and retries", async () => {
-    const { onNominate } = setup([
-      [suggestion(1, "Heat"), suggestion(2, "Ronin")],
-    ]);
-    onNominate.mockRejectedValueOnce(new Error("Couldn't add that."));
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    await note();
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Couldn't add that.",
-    );
-    expect(screen.getByRole("textbox")).toBeTruthy();
-    expect(cardNames()).toHaveLength(2);
-
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-    expect(onNominate).toHaveBeenCalledTimes(2);
-  });
-
-  it("doesn't carry one form's error over to the next suggestion", async () => {
-    const { onNominate } = setup([
-      [suggestion(1, "Heat"), suggestion(2, "Ronin")],
-    ]);
-    onNominate.mockRejectedValueOnce(new Error("Couldn't add that."));
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    await note();
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-    await screen.findByRole("alert");
-
-    fireEvent.click(await card("Ronin"));
-    await waitFor(() => expect(screen.getAllByRole("textbox")).toHaveLength(1));
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("closes on cancel and keeps the suggestion", async () => {
-    setup([[suggestion(1, "Heat")]]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    await note();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel nomination" }));
-
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-    expect(cardNames()).toEqual(["Review suggestion: Heat"]);
-  });
-
-  it("closes when its movie lands on the list another way, and stays closed", async () => {
-    const { setExisting } = setup([[suggestion(1, "Heat")]]);
-
-    suggest();
-    fireEvent.click(await card("Heat"));
-    await note();
-
-    setExisting(new Set([100]));
-    await waitFor(() => expect(cardNames()).toEqual([]));
-    expect(screen.queryByRole("textbox")).toBeNull();
-
-    setExisting(new Set());
-    await card("Heat");
-    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });

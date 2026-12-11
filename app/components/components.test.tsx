@@ -4,7 +4,6 @@ import { LoadingOverlay } from "@/app/components/LoadingOverlay";
 import loadingStyles from "@/app/components/LoadingOverlay.module.css";
 import { MovieCard } from "@/app/components/MovieCard";
 import { MovieDiscussion } from "@/app/components/MovieDiscussion/MovieDiscussion";
-import { NominationForm } from "@/app/components/NominationForm";
 import { SearchResult } from "@/app/components/SearchResult";
 import { ViewControls } from "@/app/components/ViewControls";
 import type { MovieDetails, Nomination } from "@/src/db/schema";
@@ -419,68 +418,6 @@ describe("high-churn component smoke tests", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Import movies" })).toBeNull();
-  });
-
-  it("submits a nomination comment", () => {
-    const onSubmit = vi.fn();
-
-    render(
-      <NominationForm
-        candidate={nomination.movie}
-        isSubmitting={false}
-        onCancel={vi.fn()}
-        onSubmit={onSubmit}
-      />,
-    );
-
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Why should we watch it?" }),
-      { target: { value: "So good" } },
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-    expect(onSubmit).toHaveBeenCalledWith("So good");
-  });
-
-  it("starts the comment with the text it was given", () => {
-    const onSubmit = vi.fn();
-
-    render(
-      <NominationForm
-        candidate={nomination.movie}
-        initialComment="A crew and a cop."
-        isSubmitting={false}
-        onCancel={vi.fn()}
-        onSubmit={onSubmit}
-      />,
-    );
-
-    const comment = screen.getByRole("textbox", {
-      name: "Why should we watch it?",
-    });
-    expect((comment as HTMLTextAreaElement).value).toBe("A crew and a cop.");
-    fireEvent.click(screen.getByRole("button", { name: /Add movie/ }));
-    expect(onSubmit).toHaveBeenCalledWith("A crew and a cop.");
-  });
-
-  it("labels each textarea when two forms are open at once", () => {
-    render(
-      <>
-        {[1, 2].map((key) => (
-          <NominationForm
-            key={key}
-            candidate={nomination.movie}
-            isSubmitting={false}
-            onCancel={vi.fn()}
-            onSubmit={vi.fn()}
-          />
-        ))}
-      </>,
-    );
-
-    const [first, second] = screen.getAllByRole("textbox", {
-      name: "Why should we watch it?",
-    });
-    expect(first.id).not.toBe(second.id);
   });
 
   it.each([nomination.movie.details.posterUrl, null])(

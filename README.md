@@ -761,8 +761,11 @@ goes. Watched is hidden on those lists, so completed movies there stay out of
 sight until the tag is removed. Admins press **Suggest** to ask the model for up
 to five films that fit the description and aren't on the list yet. Each one is
 looked up on TMDB by title and year (give or take one year), and anything TMDB
-can't confirm is dropped. Tapping a suggestion opens the usual add form with the
-model's reason filled in as the note, which you can edit first.
+can't confirm is dropped. Tapping a suggestion or a theatre search result opens
+the full-screen movie details. The nomcom field and **Add movie** button sit at
+the bottom; suggestions prefill the model's reason, which you can edit first.
+Back returns to the originating theatre, as does a successful add. A failed
+add keeps the details and your text open so you can retry.
 
 Suggestions only live in the page, so a refresh clears them. Pressing **Suggest**
 again adds more, and the titles already offered are sent along so the model

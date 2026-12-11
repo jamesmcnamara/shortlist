@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Theatre, type TheatreAPI } from "./Theatre";
-import type { Nomination, Person } from "@/src/db/schema";
+import type { Movie, Nomination, Person } from "@/src/db/schema";
 import type { ShortlistHeaderProps } from "./ShortlistHeader";
 import type { MovieImportResult } from "@/app/lib/bulk-movie-import";
 import { VOTES_SORT } from "@/app/lib/extensions/movieclub/view";
@@ -74,9 +74,11 @@ vi.mock("./ViewControls", () => ({
   ViewControls: ({
     onNominate,
     additionalSorts,
+    onSelect,
   }: {
     onNominate?: (movie: { id: number }, comment: string) => void;
     additionalSorts?: readonly { id: string }[];
+    onSelect?: (movie: Movie) => void;
   }) => (
     <div>
       List controls
@@ -90,6 +92,23 @@ vi.mock("./ViewControls", () => ({
           Add nomination
         </button>
       )}
+      {onSelect && (
+        <button onClick={() => onSelect(candidate)}>Select movie</button>
+      )}
+    </div>
+  ),
+}));
+interface MockMovieDetailProps {
+  children?: ReactNode;
+  onBack: () => void;
+}
+
+vi.mock("./MovieDetail", () => ({
+  MovieDetail: ({ children, onBack }: MockMovieDetailProps) => (
+    <div>
+      <h1>Selected movie</h1>
+      <button onClick={onBack}>Back to theatre</button>
+      {children}
     </div>
   ),
 }));
@@ -138,22 +157,23 @@ vi.mock("./Suggestions", () => ({
   Suggestions: ({
     existing,
     onSuggest,
-    onNominate,
+    onSelect,
   }: {
     existing: Set<number>;
     onSuggest: (exclude: string[]) => Promise<unknown>;
-    onNominate: (movie: { id: number }, comment: string) => Promise<void>;
+    onSelect: (movie: Movie, comment: string) => void;
   }) => (
     <section aria-label="Suggestions">
       <output aria-label="On the list">{[...existing].join(",")}</output>
       <button onClick={() => onSuggest(["Heat"])}>Fake suggest</button>
-      <button onClick={() => onNominate({ id: 5 }, "Because")}>Fake add</button>
+      <button onClick={() => onSelect(candidate, "Because")}>Fake add</button>
     </section>
   ),
 }));
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -182,6 +202,7 @@ const watched: Nomination = {
   nominator: { id: "user", name: "User", username: "user" },
   seenBy: [],
 };
+const candidate = { ...watched.movie, id: 5 };
 
 const createApi = (): TheatreAPI => ({
   updateDescription: vi.fn().mockResolvedValue(undefined),
@@ -960,7 +981,58 @@ describe("suggestions on #specific lists", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fake suggest" }));
     expect(api.suggest).toHaveBeenCalledWith(["Heat"]);
     fireEvent.click(screen.getByRole("button", { name: "Fake add" }));
-    expect(api.nominate).toHaveBeenCalledWith({ id: 5 }, "Because");
+    expect(api.nominate).not.toHaveBeenCalled();
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+      "Because",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add movie" }));
+    await waitFor(() =>
+      expect(api.nominate).toHaveBeenCalledWith(candidate, "Because"),
+    );
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+    expect(screen.getByRole("heading", { name: "Watchlist" })).toBeTruthy();
+  });
+});
+
+describe("full-screen nominations", () => {
+  it("returns to the originating theatre with Back and browser history", async () => {
+    window.history.replaceState(
+      { __NA: true },
+      "",
+      "/u/@alice/watchlist?sort=title",
+    );
+    const api = createApi();
+    show([], api);
+    fireEvent.click(screen.getByRole("button", { name: "Select movie" }));
+    expect(window.location.pathname).toBe("/m/5");
+    expect(screen.queryByRole("heading", { name: "Watchlist" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to theatre" }));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Watchlist" })).toBeTruthy(),
+    );
+    expect(window.location.pathname + window.location.search).toBe(
+      "/u/@alice/watchlist?sort=title",
+    );
+    expect(api.nominate).not.toHaveBeenCalled();
+    act(() => window.history.forward());
+    await screen.findByRole("heading", { name: "Selected movie" });
+    act(() => window.history.back());
+    await screen.findByRole("heading", { name: "Watchlist" });
+  });
+
+  it("does not navigate away again if an add finishes after going Back", async () => {
+    const pending = Promise.withResolvers<void>();
+    const api = createApi();
+    vi.mocked(api.nominate).mockReturnValueOnce(pending.promise);
+    show([], api);
+    fireEvent.click(screen.getByRole("button", { name: "Select movie" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add movie" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to theatre" }));
+    await screen.findByRole("heading", { name: "Watchlist" });
+    const back = vi.spyOn(window.history, "back");
+    await act(async () => pending.resolve());
+    expect(back).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Watchlist" })).toBeTruthy();
   });
 });
 

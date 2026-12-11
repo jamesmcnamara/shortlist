@@ -22,7 +22,7 @@ export function useMovieSearchHistory() {
 
   const selectMovie = (movie: Movie) => {
     movies.current.set(movie.id, movie);
-    // Keep Next's search-page tree so Back restores the mounted search and its results.
+    // Keep Next's page tree so Back restores the mounted search or theatre.
     window.history.pushState(
       set(KEY)(movie.id)(stateSchema.parse(window.history.state)),
       "",
@@ -32,5 +32,14 @@ export function useMovieSearchHistory() {
     window.scrollTo(0, 0);
   };
 
-  return { selected, selectMovie, closeMovie: () => window.history.back() };
+  const closeMovie = () => {
+    if (
+      selected &&
+      movieState.safeParse(window.history.state).data?.[KEY] === selected.id
+    ) {
+      window.history.back();
+    }
+  };
+
+  return { selected, selectMovie, closeMovie };
 }

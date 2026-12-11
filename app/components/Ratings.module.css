@@ -34,13 +34,14 @@
   color: var(--text);
 }
 
-.sixDegrees {
-  min-width: 1.625rem;
+.iconLink {
+  min-width: 3.625rem;
   justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
+}
+
+.sixDegrees {
+  padding-block: 0;
+  background: #1f2430;
 }
 
 .sixDegrees img {

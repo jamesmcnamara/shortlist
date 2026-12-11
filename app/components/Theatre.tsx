@@ -9,6 +9,7 @@ import { MovieClubSpotlight } from "@/app/components/MovieClubSpotlight";
 import { MovieClubVotes } from "@/app/components/MovieClubVotes";
 import { EditableComment } from "@/app/components/MovieDiscussion/EditableComment";
 import { MovieDiscussion } from "@/app/components/MovieDiscussion/MovieDiscussion";
+import { MovieNomination } from "@/app/components/MovieNomination";
 import { NotificationBell } from "@/app/components/NotificationBell";
 import { PickerBar } from "@/app/components/PickerBar";
 import { ShortlistHeader } from "@/app/components/ShortlistHeader";
@@ -27,6 +28,7 @@ import { useAPIActions } from "@/app/lib/useAPIActions";
 import { useClickOutside } from "@/app/lib/useClickOutside";
 import { useConfetti } from "@/app/lib/useConfetti";
 import { useMovieDiscussionHistory } from "@/app/lib/useMovieDiscussionHistory";
+import { useMovieSearchHistory } from "@/app/lib/useMovieSearchHistory";
 import { dbIdParam } from "@/lib/validation";
 import {
   applyView,
@@ -102,6 +104,12 @@ export function Theatre({
   const { focusedId, closeDiscussion, openDiscussion } =
     useMovieDiscussionHistory();
   const [query, setQuery] = useState("");
+  const { selected, selectMovie, closeMovie } = useMovieSearchHistory();
+  const [initialComment, setInitialComment] = useState("");
+  const openNomination = (movie: Movie, comment = "") => {
+    setInitialComment(comment);
+    selectMovie(movie);
+  };
   const [isWatchedOpen, setIsWatchedOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   // TMDB ids picked for compare or other bulk actions, or null when not picking.
@@ -288,7 +296,7 @@ export function Theatre({
     } as const,
   ];
 
-  return (
+  const theatreView = (
     <main
       className={classnames(styles.shell, {
         [styles.shellComparing]: isPicking,
@@ -352,6 +360,7 @@ export function Theatre({
           excludeMovieIds={nominees.map(({ movie }) => movie.id)}
           isSubmitting={isSubmitting}
           onNominate={when(canNominate)(actions.nominate)}
+          onSelect={when(canNominate)(openNomination)}
           additionalSorts={additionalSorts}
         />
 
@@ -404,7 +413,7 @@ export function Theatre({
         <Suggestions
           existing={existing}
           onSuggest={api.suggest}
-          onNominate={api.nominate}
+          onSelect={openNomination}
         />
       )}
 
@@ -520,6 +529,21 @@ export function Theatre({
         )}
       </AnimatePresence>
     </main>
+  );
+
+  return (
+    <>
+      <div hidden={Boolean(selected)}>{theatreView}</div>
+      {selected && (
+        <MovieNomination
+          key={selected.id}
+          movie={selected}
+          initialComment={initialComment}
+          onBack={closeMovie}
+          onNominate={api.nominate}
+        />
+      )}
+    </>
   );
 }
 

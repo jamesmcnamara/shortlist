@@ -63,14 +63,6 @@
   font-weight: 700;
 }
 
-.form {
-  display: grid;
-  gap: 0.5rem;
-  overflow: hidden;
-  padding: 0.3125rem;
-  margin: -0.3125rem;
-}
-
 @media (--phone) {
   .section {
     margin-top: 1.25rem;
