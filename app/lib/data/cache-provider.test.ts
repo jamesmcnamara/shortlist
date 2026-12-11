@@ -43,16 +43,17 @@ describe("persistent SWR cache provider", () => {
     expect(JSON.parse(localStorage.getItem(aliceKey) ?? "[]")).toEqual([]);
   });
 
-  it.each(["/api/tmdb/search?query=alien", "/data/oscars.json?v=1"])(
-    "keeps %s in memory only",
-    (key) => {
-      const cache = createCacheProvider("alice");
-      cache.set(key, { data: [{ id: 1 }] });
+  it.each([
+    "/api/tmdb/search?query=alien&page=1",
+    "$inf$/api/tmdb/search?query=alien&page=1",
+    "/data/oscars.json?v=1",
+  ])("keeps %s in memory only", (key) => {
+    const cache = createCacheProvider("alice");
+    cache.set(key, { data: [{ id: 1 }] });
 
-      expect(cache.get(key)?.data).toEqual([{ id: 1 }]);
-      expect(JSON.parse(localStorage.getItem(aliceKey) ?? "[]")).toEqual([]);
-    },
-  );
+    expect(cache.get(key)?.data).toEqual([{ id: 1 }]);
+    expect(JSON.parse(localStorage.getItem(aliceKey) ?? "[]")).toEqual([]);
+  });
 
   it("keeps saving other data when static data outgrows the storage quota", () => {
     const cache = createCacheProvider("alice");

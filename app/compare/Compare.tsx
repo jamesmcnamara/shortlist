@@ -7,7 +7,7 @@ import { capitalize, when, withTargetValue } from "@/app/lib/utils";
 import type { Movie } from "@/src/db/schema";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { filter, find, not, some } from "shades";
+import { filter, find, map, not, some } from "shades";
 import {
   compareHref,
   METRICS,
@@ -39,7 +39,7 @@ export function Compare({ initialMovies, userId }: CompareProps) {
     metric: string;
     direction: SortDirection;
   } | null>(null);
-  const { results, error, isLoading } = useMovieSearch(query);
+  const search = useMovieSearch(query, map("id")(movies));
   const { data: oscars } = useOscars();
 
   useEffect(() => {
@@ -49,8 +49,6 @@ export function Compare({ initialMovies, userId }: CompareProps) {
       compareHref(movies.flatMap(({ tmdbId }) => tmdbId ?? [])),
     );
   }, [movies]);
-
-  const freshResults = results.filter(({ id }) => !some({ id })(movies));
 
   function add(movie: Movie) {
     setMovies((current) =>
@@ -239,9 +237,12 @@ export function Compare({ initialMovies, userId }: CompareProps) {
           )}
           <div className={styles.searchResults}>
             <SearchResults
-              results={freshResults}
-              isLoading={isLoading}
-              error={error}
+              results={search.results}
+              isLoading={search.isLoading}
+              error={search.error}
+              hasMore={search.hasMore}
+              isLoadingMore={search.isLoadingMore}
+              onLoadMore={search.loadMore}
               onSelect={add}
             />
           </div>

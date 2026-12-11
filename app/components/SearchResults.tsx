@@ -3,19 +3,25 @@ import { LoadingOverlay } from "./LoadingOverlay";
 import type { Movie } from "@/src/db/schema";
 import styles from "./SearchResults.module.css";
 
-type SearchResultsProps = {
+interface SearchResultsProps {
   results: Movie[];
   isLoading: boolean;
   error: string;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
   onSelect?: (movie: Movie) => void;
   onAdd?: (movie: Movie) => void;
   onQuickAdd?: (movie: Movie) => Promise<void>;
-};
+}
 
 export function SearchResults({
   results,
   isLoading,
   error,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
   onSelect,
   onAdd,
   onQuickAdd,
@@ -24,15 +30,7 @@ export function SearchResults({
     return <LoadingOverlay fullscreen={false} label="Searching TMDB..." />;
   }
 
-  if (error) {
-    return (
-      <p className={`${styles.status} ${styles.error}`} role="alert">
-        {error}
-      </p>
-    );
-  }
-
-  if (results.length === 0) {
+  if (results.length === 0 && !hasMore && !error) {
     return null;
   }
 
@@ -55,6 +53,28 @@ export function SearchResults({
           />
         ))}
       </ul>
+      {results.length === 0 && !error && (
+        <p className={styles.status}>No matching movies in these results.</p>
+      )}
+      {error && (
+        <p className={`${styles.status} ${styles.error}`} role="alert">
+          {error}
+        </p>
+      )}
+      {hasMore && onLoadMore && (
+        <button
+          type="button"
+          className={styles.loadMore}
+          disabled={isLoadingMore}
+          onClick={onLoadMore}
+        >
+          {isLoadingMore
+            ? "Loading more results..."
+            : error
+              ? "Try again"
+              : "Load more results"}
+        </button>
+      )}
     </section>
   );
 }

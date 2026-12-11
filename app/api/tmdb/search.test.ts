@@ -14,22 +14,25 @@ afterEach(() => {
 
 describe("TMDB search route", () => {
   it("uses the injected provider and passes the trimmed query", async () => {
-    const search = vi.fn().mockResolvedValue([
-      {
-        id: 7,
-        tmdbId: 123,
-        createdAt: new Date("2025-01-01T00:00:00.000Z"),
-        details: {
-          id: 123,
-          title: "A Movie",
-          release_date: "2025-01-01",
-          overview: "A description",
-          posterUrl: null,
-          vote_average: 7.5,
+    const search = vi.fn().mockResolvedValue({
+      hasMore: true,
+      results: [
+        {
+          id: 7,
+          tmdbId: 123,
+          createdAt: new Date("2025-01-01T00:00:00.000Z"),
+          details: {
+            id: 123,
+            title: "A Movie",
+            release_date: "2025-01-01",
+            overview: "A description",
+            posterUrl: null,
+            vote_average: 7.5,
+          },
+          ratings: { raw: {}, services: [] },
         },
-        ratings: { raw: {}, services: [] },
-      },
-    ]);
+      ],
+    });
     setMovieProviderForTesting({
       hasCredentials: () => true,
       bestMatch: vi.fn(),
@@ -43,6 +46,7 @@ describe("TMDB search route", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
+      hasMore: true,
       results: [
         {
           id: 7,
@@ -60,7 +64,47 @@ describe("TMDB search route", () => {
         },
       ],
     });
-    expect(search).toHaveBeenCalledWith("movie");
+    expect(search).toHaveBeenCalledWith("movie", 1);
+  });
+
+  it("passes the requested batch number to the provider", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [], hasMore: false });
+    setMovieProviderForTesting({
+      hasCredentials: () => true,
+      bestMatch: vi.fn(),
+      search,
+      get: vi.fn(),
+    });
+    const response = await GET(
+      new Request("http://test/api/tmdb/search?query=movie&page=7"),
+    );
+    expect(await response.json()).toEqual({ results: [], hasMore: false });
+    expect(search).toHaveBeenCalledWith("movie", 7);
+  });
+
+  it.each(["0", "-1", "1.5", "nope", "3335"])(
+    "rejects invalid page %s before searching",
+    async (page) => {
+      const search = vi.fn();
+      setMovieProviderForTesting({
+        hasCredentials: () => true,
+        bestMatch: vi.fn(),
+        search,
+        get: vi.fn(),
+      });
+      const response = await GET(
+        new Request(`http://test/api/tmdb/search?query=movie&page=${page}`),
+      );
+      expect(response.status).toBe(400);
+      expect(search).not.toHaveBeenCalled();
+    },
+  );
+
+  it("returns an exhausted empty page for an empty query", async () => {
+    const response = await GET(
+      new Request("http://test/api/tmdb/search?query=%20"),
+    );
+    expect(await response.json()).toEqual({ results: [], hasMore: false });
   });
 
   it("returns a gateway error when the provider fails", async () => {

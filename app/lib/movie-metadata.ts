@@ -18,9 +18,21 @@ import { validTmdbBudget } from "./box-office";
 
 let client: TMDB | null = null;
 
+const SEARCH_BATCH_SIZE = 3;
+const TMDB_PAGE_SIZE = 20;
+const TMDB_MAX_PAGES = 500;
+export const MAX_MOVIE_SEARCH_PAGE = Math.ceil(
+  (TMDB_PAGE_SIZE * TMDB_MAX_PAGES) / SEARCH_BATCH_SIZE,
+);
+
+export interface MovieSearchPage {
+  results: Movie[];
+  hasMore: boolean;
+}
+
 export interface MovieMetadataProvider {
   hasCredentials(): boolean;
-  search(query: string): Promise<Movie[]>;
+  search(query: string, page?: number): Promise<MovieSearchPage>;
   bestMatch(query: string, year?: number): Promise<Movie | null>;
   get(tmdbId: number): Promise<Movie>;
 }
@@ -159,21 +171,46 @@ export class ProdMovieProvider implements MovieMetadataProvider {
       process.env.MDB_API_KEY,
     );
 
-  search = async (query: string) => {
+  search = async (query: string, page = 1): Promise<MovieSearchPage> => {
     const api = tmdb();
+    const offset = (page - 1) * SEARCH_BATCH_SIZE;
+    const tmdbPage = Math.floor(offset / TMDB_PAGE_SIZE) + 1;
+    const start = offset % TMDB_PAGE_SIZE;
     const response = await api.search.movies({
       query,
       include_adult: false,
+      page: tmdbPage,
     });
+    const total = Math.min(
+      response.total_results,
+      Math.min(response.total_pages, TMDB_MAX_PAGES) * TMDB_PAGE_SIZE,
+    );
+    // A three-movie batch can straddle TMDB's twenty-movie pages.
+    const next =
+      start + SEARCH_BATCH_SIZE > TMDB_PAGE_SIZE &&
+      tmdbPage < Math.min(response.total_pages, TMDB_MAX_PAGES)
+        ? await api.search.movies({
+            query,
+            include_adult: false,
+            page: tmdbPage + 1,
+          })
+        : null;
+    const matches = [
+      ...response.results.slice(start),
+      ...(next?.results ?? []),
+    ].slice(0, SEARCH_BATCH_SIZE);
     const results = await Promise.allSettled(
-      response.results.slice(0, 3).map(({ id }) => this.get(id)),
+      matches.map(({ id }) => this.get(id)),
     );
 
-    return results.flatMap((result) => {
-      if (result.status === "fulfilled") return [result.value];
-      console.error(result.reason);
-      return [];
-    });
+    return {
+      results: results.flatMap((result) => {
+        if (result.status === "fulfilled") return [result.value];
+        console.error(result.reason);
+        return [];
+      }),
+      hasMore: offset + SEARCH_BATCH_SIZE < total,
+    };
   };
 
   bestMatch = async (query: string, year?: number): Promise<Movie | null> => {

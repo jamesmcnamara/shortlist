@@ -3,7 +3,7 @@ import { z } from "zod";
 const CACHE_KEY = "shortlist:swr-cache:v2";
 // Search results are only useful for the current visit, and static data files
 // are too big for localStorage, so the browser's HTTP cache keeps them instead.
-const MEMORY_ONLY_PREFIXES = ["/api/tmdb/", "/data/"];
+const MEMORY_ONLY_PREFIXES = ["/api/tmdb/", "$inf$/api/tmdb/", "/data/"];
 
 const isPersisted = (key: string) =>
   !MEMORY_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix));

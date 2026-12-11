@@ -17,6 +17,7 @@ import type { MovieImportResult } from "./bulk-movie-import";
 import type { JustWatchAvailability } from "./justwatch-types";
 import type { BoxOfficeData } from "./box-office";
 import type { MovieRefreshResult } from "./refresh-movie";
+import type { MovieSearchPage } from "./movie-metadata";
 
 export const errorResponse = z.object({ error: z.string() });
 
@@ -358,11 +359,15 @@ export const api = {
   publicTheatre: (code: string): Promise<PublicTheatre> =>
     request(`/api/join/${encodeURIComponent(code)}`),
   tmdb: {
-    search: (query: string, signal?: AbortSignal): Promise<Movie[]> =>
-      request<{ results: Movie[] }>(
-        `/api/tmdb/search?query=${encodeURIComponent(query)}`,
+    search: (
+      query: string,
+      page = 1,
+      signal?: AbortSignal,
+    ): Promise<MovieSearchPage> =>
+      request(
+        `/api/tmdb/search?query=${encodeURIComponent(query)}&page=${page}`,
         { signal },
-      ).then(get("results")),
+      ),
   },
 };
 

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { MdbRateLimitError, ProdMovieProvider } from "@/app/lib/movie-metadata";
 import { setDbForTesting, type DB } from "@/src/db/client";
 import { createTestDb } from "@/src/db/test-db";
-import { movies, type MovieDetails } from "@/src/db/schema";
+import { movies, type Movie, type MovieDetails } from "@/src/db/schema";
 
 const tmdbApi = vi.hoisted(() => ({
   search: {
@@ -371,6 +371,8 @@ describe("ProdMovieProvider", () => {
     const provider = new ProdMovieProvider();
     tmdbApi.search.movies.mockResolvedValue({
       results: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }],
+      total_results: 4,
+      total_pages: 1,
     });
     provider.get = vi.fn((id: number) =>
       id === 2
@@ -385,12 +387,75 @@ describe("ProdMovieProvider", () => {
     );
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const results = await provider.search("movie");
+    const { results, hasMore } = await provider.search("movie");
 
     expect(provider.get).toHaveBeenCalledTimes(3);
     expect(provider.get).toHaveBeenNthCalledWith(1, 1);
     expect(provider.get).toHaveBeenNthCalledWith(2, 2);
     expect(provider.get).toHaveBeenNthCalledWith(3, 3);
     expect(results.map(({ tmdbId }) => tmdbId)).toEqual([1, 3]);
+    expect(hasMore).toBe(true);
+  });
+
+  it.each([
+    { page: 2, total: 40, ids: [4, 5, 6], upstreamPages: [1], hasMore: true },
+    {
+      page: 7,
+      total: 40,
+      ids: [19, 20, 21],
+      upstreamPages: [1, 2],
+      hasMore: true,
+    },
+    { page: 14, total: 40, ids: [40], upstreamPages: [2], hasMore: false },
+    {
+      page: 3334,
+      total: 12000,
+      ids: [10000],
+      upstreamPages: [500],
+      hasMore: false,
+    },
+  ])(
+    "loads batch $page without skipping matches at TMDB page boundaries",
+    async ({ page, total, ids, upstreamPages, hasMore }) => {
+      const provider = new ProdMovieProvider();
+      tmdbApi.search.movies.mockImplementation(({ page }) =>
+        Promise.resolve({
+          results: Array.from({ length: 20 }, (_, i) => ({
+            id: (page - 1) * 20 + i + 1,
+          })),
+          total_results: total,
+          total_pages: Math.ceil(total / 20),
+        }),
+      );
+      provider.get = vi.fn(async (id): Promise<Movie> => ({
+        id: id + 100,
+        tmdbId: id,
+        details: details(id),
+        ratings: { services: [], raw: {} },
+        createdAt: new Date("2025-01-01T00:00:00.000Z"),
+      }));
+
+      const result = await provider.search("movie", page);
+
+      expect(result.results.map(({ tmdbId }) => tmdbId)).toEqual(ids);
+      expect(result.hasMore).toBe(hasMore);
+      expect(provider.get).toHaveBeenCalledTimes(ids.length);
+      expect(
+        tmdbApi.search.movies.mock.calls.map(([args]) => args.page),
+      ).toEqual(upstreamPages);
+    },
+  );
+
+  it("stops pagination for an empty upstream result", async () => {
+    tmdbApi.search.movies.mockResolvedValue({
+      results: [],
+      total_results: 0,
+      total_pages: 0,
+    });
+    expect(await new ProdMovieProvider().search("Unknown")).toEqual({
+      results: [],
+      hasMore: false,
+    });
+    expect(tmdbApi.movies.details).not.toHaveBeenCalled();
   });
 });

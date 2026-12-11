@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ViewControls } from "./ViewControls";
+import { useMovieSearch } from "@/app/lib/useMovieSearch";
 import type { Movie } from "@/src/db/schema";
 import { useState, type ComponentProps } from "react";
 
@@ -29,7 +30,11 @@ const movie = {
   createdAt: new Date(),
 } as Movie;
 vi.mock("@/app/lib/useMovieSearch", () => ({
-  useMovieSearch: () => ({ results: [movie], isLoading: false, error: "" }),
+  useMovieSearch: vi.fn(() => ({
+    results: [movie],
+    isLoading: false,
+    error: "",
+  })),
 }));
 vi.mock("@/app/components/SearchResults", () => ({
   SearchResults: ({
@@ -63,12 +68,14 @@ it("preserves expanding movie search, duplicate notices and Escape", async () =>
     <TestViewControls
       {...props}
       existing={new Set([123])}
+      excludeMovieIds={[movie.id]}
       onNominate={vi.fn()}
     />,
   );
   const input = screen.getByRole("textbox");
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: "Alien" } });
+  expect(useMovieSearch).toHaveBeenLastCalledWith("Alien", [movie.id]);
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: "Sort by" })).toBeNull(),
   );

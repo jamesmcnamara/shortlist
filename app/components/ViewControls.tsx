@@ -21,6 +21,7 @@ interface ViewControlsProps {
   state: ViewState;
   onChange: (state: ViewState) => void;
   existing: Set<number>;
+  excludeMovieIds?: readonly number[];
   isSubmitting: boolean;
   onNominate?: (movie: Movie, comment: string) => Promise<boolean>;
   additionalSorts?: readonly SortOption[];
@@ -32,6 +33,7 @@ export function ViewControls({
   state,
   onChange,
   existing,
+  excludeMovieIds,
   isSubmitting,
   onNominate,
   additionalSorts,
@@ -39,7 +41,7 @@ export function ViewControls({
   const [notice, setNotice] = useState("");
   const [candidate, setCandidate] = useState<Movie | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const search = useMovieSearch(query);
+  const search = useMovieSearch(query, excludeMovieIds);
 
   const changeQuery = (next: string) => {
     setQuery(next);
@@ -105,6 +107,9 @@ export function ViewControls({
           results={search.results}
           isLoading={search.isLoading}
           error={search.error}
+          hasMore={search.hasMore}
+          isLoadingMore={search.isLoadingMore}
+          onLoadMore={search.loadMore}
           onSelect={selectMovie}
           onQuickAdd={quickAdd}
         />

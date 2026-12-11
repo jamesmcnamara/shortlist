@@ -5,12 +5,11 @@ import { AppMenu } from "@/app/components/AppMenu";
 import { CloseIcon } from "@/app/components/CloseIcon";
 import { MovieDetail } from "@/app/components/MovieDetail";
 import { SearchResults } from "@/app/components/SearchResults";
-import { api, ApiError } from "@/app/lib/api";
+import { useMovieSearch } from "@/app/lib/useMovieSearch";
 import { withTargetValue } from "@/app/lib/utils";
 import type { Movie } from "@/src/db/schema";
 import { AnimatePresence } from "motion/react";
 import { useEffect, useState } from "react";
-import { useDebouncedCallback } from "use-debounce";
 import styles from "./Search.module.css";
 import { useMovieSearchHistory } from "@/app/lib/useMovieSearchHistory";
 import { useRecentMovies } from "@/app/lib/useRecentMovies";
@@ -19,41 +18,11 @@ import Link from "next/link";
 /** Movie search with the add-to-lists sheet. */
 export function Search() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Movie[]>([]);
-  const [error, setError] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
+  const search = useMovieSearch(query);
   const { selected, selectMovie, closeMovie } = useMovieSearchHistory();
   const { recentMovies, rememberMovie } = useRecentMovies();
   const [addingMovie, setAddingMovie] = useState<Movie | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
-
-  const searcher = useDebouncedCallback(
-    async (_query: string) => {
-      try {
-        const results = await api.tmdb.search(query);
-        if (query.startsWith(_query)) setResults(results);
-      } catch (error) {
-        setError(error instanceof ApiError ? error.message : "Search failed.");
-        setResults([]);
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    350,
-    { trailing: true },
-  );
-
-  useEffect(() => {
-    setError("");
-    if (query.length < 2) {
-      searcher.cancel();
-      setResults([]);
-      setIsSearching(false);
-      return;
-    }
-    setIsSearching(true);
-    searcher(query);
-  }, [query]);
 
   useEffect(() => {
     if (!statusMessage) return;
@@ -112,7 +81,7 @@ export function Search() {
               )}
             </div>
 
-            {query.length < 2 && !isSearching && (
+            {query.trim().length < 2 && !search.isLoading && (
               <p className={styles.hint}>
                 Start typing to find a movie by title.
               </p>
@@ -160,9 +129,12 @@ export function Search() {
             )}
 
             <SearchResults
-              results={results}
-              isLoading={isSearching}
-              error={error}
+              results={search.results}
+              isLoading={search.isLoading}
+              error={search.error}
+              hasMore={search.hasMore}
+              isLoadingMore={search.isLoadingMore}
+              onLoadMore={search.loadMore}
               onSelect={onSelect}
               onAdd={setAddingMovie}
             />

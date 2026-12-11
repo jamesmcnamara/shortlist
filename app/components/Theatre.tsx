@@ -349,6 +349,7 @@ export function Theatre({
           state={viewState}
           onChange={setViewState}
           existing={existing}
+          excludeMovieIds={nominees.map(({ movie }) => movie.id)}
           isSubmitting={isSubmitting}
           onNominate={when(canNominate)(actions.nominate)}
           additionalSorts={additionalSorts}

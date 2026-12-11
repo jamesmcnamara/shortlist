@@ -40,6 +40,12 @@ When the search box is empty, Search shows cards for the ten most recently
 opened search results, newest first. Selecting a movie again moves it to the
 top. Only the movie ID, title, poster URL, and release date are saved in this
 browser's local storage; recent cards open the current movie detail page.
+Movie search loads three matches at a time; **Load more results** appends the
+next batch. The shared `useMovieSearch(query, excludeMovieIds)` hook accepts
+stored movie IDs to hide from every loaded batch. Theatre searches exclude all
+movies already in that theatre, and comparison searches exclude movies already
+being compared. Exclusions do not change pagination, so more batches can still
+be loaded when every match in a batch is excluded.
 
 Apply migration `0028_rare_lady_bullseye.sql` before deploying these routes.
 It backfills handles and theatre slugs without changing names, memberships,
