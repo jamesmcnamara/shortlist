@@ -1,20 +1,21 @@
 .shell {
-  position: relative;
+  position: fixed;
+  inset: 0;
   isolation: isolate;
-  display: grid;
-  align-items: end;
-  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   padding: max(1.5rem, env(safe-area-inset-top))
     max(1.25rem, env(safe-area-inset-right))
     max(2rem, env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--on-dark);
   background: var(--text);
 }
 
 .shell::after {
-  position: absolute;
+  position: fixed;
   z-index: 0;
   inset: 0;
   background:
@@ -30,7 +31,7 @@
 }
 
 .backdrops {
-  position: absolute;
+  position: fixed;
   z-index: -1;
   inset: 0;
   overflow: hidden;
@@ -52,6 +53,8 @@
   position: relative;
   z-index: 1;
   width: min(100%, 20rem);
+  /* Pins the form to the bottom, but collapses so tall forms scroll from the top. */
+  margin-top: auto;
 }
 
 .brand {
@@ -158,12 +161,6 @@
 
   .backdrop {
     object-position: var(--position-landscape, 50% 50%);
-  }
-}
-
-@media (max-height: 36rem) {
-  .shell {
-    align-items: start;
   }
 }
 

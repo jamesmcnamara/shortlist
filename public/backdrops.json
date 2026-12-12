@@ -48,26 +48,6 @@
       }
     },
     {
-      "src": "/backdrops/city-of-god-portrait.jpeg",
-      "width": 401,
-      "height": 498,
-      "suitableFor": ["portrait", "balanced", "landscape"],
-      "positions": {
-        "portrait": {
-          "x": 50,
-          "y": 50
-        },
-        "balanced": {
-          "x": 50,
-          "y": 50
-        },
-        "landscape": {
-          "x": 50,
-          "y": 50
-        }
-      }
-    },
-    {
       "src": "/backdrops/city-of-god-stick-up-kids.jpg",
       "width": 1920,
       "height": 1080,
@@ -323,6 +303,46 @@
         },
         "landscape": {
           "x": 50,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/the-master.png",
+      "width": 1024,
+      "height": 515,
+      "suitableFor": ["balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 50,
+          "y": 50
+        },
+        "balanced": {
+          "x": 30.15,
+          "y": 50
+        },
+        "landscape": {
+          "x": 14.75,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/the-master-photo.webp",
+      "width": 1080,
+      "height": 580,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 43.59,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 0,
           "y": 50
         }
       }
