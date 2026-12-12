@@ -2,6 +2,46 @@
 
 A tiny Next.js + Vercel + Neon app for deciding what to watch, built on Drizzle ORM.
 
+## Local backdrop editor
+
+Run `bun tools/backdrop-editor/server.js` and open <http://127.0.0.1:3040>.
+This standalone tool needs Bun but no package installation or running Next.js
+server. Set `PORT` to use another port. It binds only to the loopback interface.
+
+The editor opens `public/backdrops.json` and the images in its `directory`
+folder (a public path, `/backdrops` by default, so `public/backdrops/`). Picking
+an image under **Not in the manifest yet** previews it without adding it; crops
+and ranges you set there are kept when you click **Add image**. **Delete file**
+permanently deletes the previewed image from disk after a confirmation. It only
+works for images in the folder that aren't in the saved manifest, so remove an
+image and save before deleting it. Drag the image in any preview to adjust its
+`object-fit: cover` crop. The four Fold reference viewports, a square viewport,
+and a laptop preview share three aspect-ratio settings: portrait (below 17:20),
+square-ish (17:20 up to but not including 6:5), and landscape (6:5 and above).
+Uncheck **Use in this range** when a still doesn't work at that shape; its
+previews for that range are hidden, and the sign-in pages skip it there. Each
+image keeps its own settings. **Remove from manifest** leaves the image file
+alone.
+
+**Save** writes `public/backdrops.json` (Prettier-formatted when the repo's
+dependencies are installed). Edits aren't autosaved, and the browser warns
+before leaving with unsaved changes. The manifest includes exact CSS media
+queries, source dimensions, eligible ranges, and `{ x, y }` percentage
+positions. The sign-in and sign-up pages use it to rotate stills and apply each
+crop range. Apply a matching range's position as `object-position: x% y%` (or
+`background-position` with `background-size: cover`). This is CSS positioning,
+not coordinates of a focal point in the original image.
+
+To use another folder, edit `directory` in `public/backdrops.json` and reload
+the editor. If the manifest (or its `directory` field) is missing, the editor
+starts with unsaved changes so the first **Save** records the folder. Images
+already in the manifest keep their own paths. The editor
+never crops or writes images, only serves image files from `public/`, and
+refuses saves that don't come from its own page. If the manifest can't be read,
+the editor shows the error and turns saving off rather than overwriting it.
+
+Run the tool's focused tests with `bun test ./tools/backdrop-editor/model.test.js`.
+
 ## Theatres
 
 All content lives in a **theatre**, which is a shared watch list. Every list,
@@ -144,6 +184,11 @@ quotes). Spaces and other punctuation end a tag. Bare `#`, Markdown headings
 such as `# Heading`, URL fragments, and hashes embedded in words are not tags.
 Descriptions remain plain text, not Markdown. Recognized hashtags appear in
 blue when displayed, without links or chips; the editor stays plain text.
+While editing a list description, **Room type** opens a picker for `#specific`,
+`#fantasy`, and `#movieclub`, with an explanation of each. Choosing a type adds
+its hashtag to the draft without replacing other types or duplicating the tag;
+**Save** applies the description and **Cancel** discards the changes. The picker
+copy is exported as `ROOM_TYPES` from `app/lib/extensions/index.ts`.
 Some tags also turn on [theatre extensions](#theatre-extensions), like
 [movie suggestions](#movie-suggestions) for `#specific` and a
 [movie club](#movie-club) for `#movieclub`.

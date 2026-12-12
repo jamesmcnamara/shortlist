@@ -12,6 +12,7 @@ import { MovieDiscussion } from "@/app/components/MovieDiscussion/MovieDiscussio
 import { MovieNomination } from "@/app/components/MovieNomination";
 import { NotificationBell } from "@/app/components/NotificationBell";
 import { PickerBar } from "@/app/components/PickerBar";
+import { RoomTypePicker } from "@/app/components/RoomTypePicker";
 import { ShortlistHeader } from "@/app/components/ShortlistHeader";
 import { ViewControls } from "@/app/components/ViewControls";
 import type { MovieImportResult } from "@/app/lib/bulk-movie-import";
@@ -339,6 +340,13 @@ export function Theatre({
               editLabel="Edit list description"
               inputLabel="List description"
               onSave={when(canCurate)(actions.updateDescription)}
+              renderActions={(draft, onChange, isSaving) => (
+                <RoomTypePicker
+                  value={draft}
+                  onChange={onChange}
+                  disabled={isSaving}
+                />
+              )}
             />
           </div>
         )}

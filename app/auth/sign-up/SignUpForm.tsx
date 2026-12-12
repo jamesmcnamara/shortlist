@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getSafeRedirect } from "@/lib/auth/redirect";
 import { useAuthAction } from "@/lib/auth/use-auth-action";
-import styles from "@/app/components/FormPage.module.css";
+import styles from "../AuthPage.module.css";
 import { signUpWithHandle } from "./actions";
 
 // Matches "alice", "@alice", and "alice-2".

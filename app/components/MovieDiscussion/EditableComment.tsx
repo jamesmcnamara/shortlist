@@ -1,4 +1,4 @@
-import { useState, type SubmitEventHandler } from "react";
+import { useState, type ReactNode, type SubmitEventHandler } from "react";
 import * as tags from "@/app/lib/tags";
 import styles from "./MovieDiscussion.module.css";
 
@@ -9,6 +9,11 @@ interface EditableCommentProps {
   editLabel: string;
   inputLabel: string;
   onSave?: (comment: string) => Promise<boolean>;
+  renderActions?: (
+    draft: string,
+    onChange: (value: string) => void,
+    isSaving: boolean,
+  ) => ReactNode;
 }
 
 export function EditableComment({
@@ -18,6 +23,7 @@ export function EditableComment({
   editLabel,
   inputLabel,
   onSave,
+  renderActions,
 }: EditableCommentProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -51,7 +57,8 @@ export function EditableComment({
           rows={2}
           autoFocus
         />
-        <span className={styles.editActions}>
+        <div className={styles.editActions}>
+          {renderActions?.(draft, setDraft, isSaving)}
           <button
             type="button"
             onClick={() => setIsEditing(false)}
@@ -65,7 +72,7 @@ export function EditableComment({
           >
             {isSaving ? "Saving..." : "Save"}
           </button>
-        </span>
+        </div>
       </form>
     );
   }

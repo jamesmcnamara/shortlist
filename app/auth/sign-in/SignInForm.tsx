@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { getSafeRedirect } from "@/lib/auth/redirect";
 import { useAuthAction } from "@/lib/auth/use-auth-action";
-import styles from "@/app/components/FormPage.module.css";
+import styles from "../AuthPage.module.css";
 import { signInWithHandleOrEmail } from "./actions";
 
 export function SignInForm() {

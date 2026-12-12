@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backdrop editor · Shortlist</title>
+    <link rel="stylesheet" href="/editor.css" />
+    <script type="module" src="/editor.js"></script>
+  </head>
+  <body>
+    <header class="header">
+      <div>
+        <h1>Backdrop editor</h1>
+        <p>Find the frame worth keeping.</p>
+      </div>
+      <button id="save" class="primary" disabled>Save</button>
+    </header>
+    <main>
+      <aside class="controls" aria-label="Backdrop settings">
+        <section>
+          <h2>Your stills</h2>
+          <p id="folder" class="hint"></p>
+          <label for="available">Not in the manifest yet</label>
+          <select id="available" disabled></select>
+          <button id="add" disabled>Add image</button>
+          <button id="delete" class="danger" disabled>Delete file</button>
+          <p class="hint">
+            Deleting removes the previewed image from disk. To delete an image
+            in the manifest, remove it and save first.
+          </p>
+          <label for="collection">In the manifest</label>
+          <select id="collection" disabled>
+            <option>No images yet</option>
+          </select>
+          <p id="dimensions" class="hint"></p>
+          <button id="remove" disabled>Remove from manifest</button>
+          <p class="hint">Removing keeps the image file.</p>
+        </section>
+        <section>
+          <h2>Crop settings</h2>
+          <p class="hint">
+            Drag any preview. Frames in the same range move together.
+          </p>
+          <div id="crop-controls"></div>
+          <label class="check">
+            <input id="overlay" type="checkbox" checked />
+            Show sign-in page overlay
+          </label>
+          <p class="hint">
+            Matches the sign-in page's form and shading. It's a composition
+            guide, not a live page.
+          </p>
+        </section>
+        <section>
+          <h2>Manifest</h2>
+          <p class="hint">
+            <strong>Save</strong> writes <code>public/backdrops.json</code>.
+            Edits aren't autosaved.
+          </p>
+          <details>
+            <summary>Manifest preview</summary>
+            <pre id="json"></pre>
+          </details>
+        </section>
+      </aside>
+      <section class="workspace" aria-label="Viewport previews">
+        <div class="workspace-heading">
+          <h2>One still, different screens</h2>
+          <p>Scaled previews. Cropping uses the full viewport dimensions.</p>
+        </div>
+        <div id="status" role="status" aria-live="polite"></div>
+        <p id="error" role="alert" hidden></p>
+        <p id="all-excluded" class="hint" hidden>
+          This still isn't used on any screen shape. Check
+          <strong>Use in this range</strong> for at least one range to see its
+          previews.
+        </p>
+        <div id="previews"></div>
+      </section>
+    </main>
+    <template id="preview-template">
+      <figure>
+        <figcaption>
+          <strong class="viewport-name"></strong>
+          <span class="viewport-meta"></span>
+        </figcaption>
+        <div class="frame">
+          <div class="stage">
+            <img class="backdrop" alt="" draggable="false" />
+            <div class="sample-page" aria-hidden="true">
+              <div class="sample-form">
+                <strong class="sample-brand">Shortlist</strong>
+                <h3>Welcome back</h3>
+                <div class="sample-fields">
+                  <div class="sample-field">
+                    <span class="sample-label">Handle or email</span>
+                    <span class="sample-input"></span>
+                  </div>
+                  <div class="sample-field">
+                    <span class="sample-label">Password</span>
+                    <span class="sample-input"></span>
+                  </div>
+                  <span class="sample-submit">Come and play with us...</span>
+                </div>
+                <p class="sample-footer">
+                  New here? <strong>Join the club</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+          <span class="empty-message">Add an image to preview its crop.</span>
+        </div>
+        <p class="crop-note"></p>
+      </figure>
+    </template>
+  </body>
+</html>

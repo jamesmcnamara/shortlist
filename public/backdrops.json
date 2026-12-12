@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "directory": "/backdrops",
+  "ranges": {
+    "portrait": "(aspect-ratio < 17/20)",
+    "balanced": "(17/20 <= aspect-ratio < 6/5)",
+    "landscape": "(aspect-ratio >= 6/5)"
+  },
+  "backdrops": [
+    {
+      "src": "/backdrops/barry-lyndon.jpg",
+      "width": 1200,
+      "height": 675,
+      "suitableFor": ["landscape"],
+      "positions": {
+        "portrait": {
+          "x": 64.01,
+          "y": 50
+        },
+        "balanced": {
+          "x": 52.56,
+          "y": 50
+        },
+        "landscape": {
+          "x": 6.69,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/city-of-god-camera.jpg",
+      "width": 1920,
+      "height": 1080,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 25.46,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 37.97,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/city-of-god-portrait.jpeg",
+      "width": 401,
+      "height": 498,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 50,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 50,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/city-of-god-stick-up-kids.jpg",
+      "width": 1920,
+      "height": 1080,
+      "suitableFor": ["landscape"],
+      "positions": {
+        "portrait": {
+          "x": 50,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 50,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/grand-budapest.webp",
+      "width": 768,
+      "height": 600,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 47.82,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 50,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/rocky.avif",
+      "width": 1600,
+      "height": 900,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 62.04,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 7.14,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/spirited-away.webp",
+      "width": 1200,
+      "height": 648,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 50.24,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 0,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/truman-show.webp",
+      "width": 1139,
+      "height": 759,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 79.63,
+          "y": 50
+        },
+        "balanced": {
+          "x": 65.23,
+          "y": 50
+        },
+        "landscape": {
+          "x": 30.6,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/exorcist-raw.jpeg",
+      "width": 1186,
+      "height": 1788,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 0,
+          "y": 35.51
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 50,
+          "y": 70.78
+        }
+      }
+    },
+    {
+      "src": "/backdrops/city-of-god-chicken.jpg",
+      "width": 1920,
+      "height": 1040,
+      "suitableFor": ["balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 47.19,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 31.61,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/red-dragon.jpg",
+      "width": 1280,
+      "height": 533,
+      "suitableFor": ["balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 50,
+          "y": 50
+        },
+        "balanced": {
+          "x": 46.86,
+          "y": 50
+        },
+        "landscape": {
+          "x": 38.33,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/wings-of-desire.jpg",
+      "width": 1200,
+      "height": 675,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 52.73,
+          "y": 50
+        },
+        "balanced": {
+          "x": 48.69,
+          "y": 50
+        },
+        "landscape": {
+          "x": 0,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/poor-things.jpg",
+      "width": 1194,
+      "height": 720,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 48.65,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 0,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/the-worst-person-in-the-world.jpg",
+      "width": 1170,
+      "height": 611,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 59.74,
+          "y": 50
+        },
+        "balanced": {
+          "x": 60.96,
+          "y": 50
+        },
+        "landscape": {
+          "x": 35.46,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/fargo.png",
+      "width": 720,
+      "height": 405,
+      "suitableFor": ["portrait", "balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 58.76,
+          "y": 50
+        },
+        "balanced": {
+          "x": 50,
+          "y": 50
+        },
+        "landscape": {
+          "x": 35.5,
+          "y": 50
+        }
+      }
+    },
+    {
+      "src": "/backdrops/portrait-of-a-lady-on-fire.webp",
+      "width": 1920,
+      "height": 1036,
+      "suitableFor": ["balanced", "landscape"],
+      "positions": {
+        "portrait": {
+          "x": 41.56,
+          "y": 50
+        },
+        "balanced": {
+          "x": 54.84,
+          "y": 50
+        },
+        "landscape": {
+          "x": 50,
+          "y": 50
+        }
+      }
+    }
+  ]
+}
