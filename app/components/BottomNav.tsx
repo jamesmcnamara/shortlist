@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { userPath } from "@/lib/user-path";
 import { useDataSession } from "@/app/lib/data/DataProvider";
 import { useTheatres } from "@/app/lib/data/queries";
+import { TheatreCreateSheet } from "./TheatreCreateSheet";
 import styles from "./BottomNav.module.css";
 
 export function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { userId, username, isPending } = useDataSession();
   const { data: theatres, error, retry } = useTheatres();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const watchlist = userId
     ? theatres?.find((theatre) => theatre.watchlistFor === userId)
     : undefined;
@@ -55,14 +59,25 @@ export function BottomNav() {
             <WatchlistPaths />
           </NavLink>
         )}
-        <NavLink
-          href="/theatres/new"
-          label="New shortlist"
-          current={pathname === "/theatres/new"}
-          create
+        <button
+          className={styles.item}
+          type="button"
+          aria-label="New shortlist"
+          aria-haspopup="dialog"
+          aria-expanded={isCreateOpen}
+          aria-controls="create-theatre-dialog"
+          onClick={() => {
+            if (!userId) {
+              router.push("/theatres/new");
+              return;
+            }
+            setIsCreateOpen(true);
+          }}
         >
-          <NewTheatre />
-        </NavLink>
+          <NavIcon create>
+            <NewTheatre />
+          </NavIcon>
+        </button>
         <NavLink
           href={theatresPath ?? signIn}
           label="My theatres"
@@ -75,6 +90,14 @@ export function BottomNav() {
           <MagnifyingGlass />
         </NavLink>
       </div>
+      <TheatreCreateSheet
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreated={(path) => {
+          setIsCreateOpen(false);
+          router.push(path);
+        }}
+      />
     </nav>
   );
 }

@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   username: "alice" as string | undefined,
   isPending: false,
   error: undefined as Error | undefined,
+  push: vi.fn(),
   retry: vi.fn(),
   theatres: [
     { path: "/u/@bob/watchlist", watchlistFor: "bob" },
@@ -19,6 +20,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => state.pathname,
+  useRouter: () => ({ push: state.push }),
 }));
 vi.mock("@/app/lib/data/DataProvider", () => ({
   useDataSession: () => ({
@@ -37,6 +39,20 @@ vi.mock("@/app/lib/data/queries", () => ({
 
 const initialTheatres = state.theatres;
 
+Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+  configurable: true,
+  value(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  },
+});
+Object.defineProperty(HTMLDialogElement.prototype, "close", {
+  configurable: true,
+  value(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  },
+});
+
 afterEach(() => {
   cleanup();
   state.pathname = "/";
@@ -48,26 +64,56 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("links all five icons to their destinations in the requested order", () => {
+it("links the navigation items to their destinations", () => {
   render(<BottomNav />);
+  const links = screen.getAllByRole("link").map((link) => ({
+    name: link.getAttribute("aria-label"),
+    href: link.getAttribute("href"),
+  }));
+
+  expect(links).toHaveLength(4);
+  expect(links).toEqual(
+    expect.arrayContaining([
+      { name: "Search", href: "/" },
+      { name: "My theatres", href: "/u/@alice" },
+      { name: "My watchlist", href: "/u/@alice/renamed" },
+      { name: "Oscars", href: "/oscars" },
+    ]),
+  );
+});
+
+it("opens the quick-create sheet from the central navigation button", () => {
+  render(<BottomNav />);
+  const create = screen.getByRole("button", { name: "New shortlist" });
+
+  fireEvent.click(create);
+
+  const dialog = document.getElementById("create-theatre-dialog");
+  expect(create.getAttribute("aria-expanded")).toBe("true");
+  expect(dialog?.hasAttribute("open")).toBe(true);
+  expect(screen.getByRole("heading", { name: "What’s playing?" })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(create.getAttribute("aria-expanded")).toBe("false");
+  expect(dialog?.hasAttribute("open")).toBe(false);
+});
+
+it("routes signed-out visitors through the existing create page", () => {
+  state.userId = undefined;
+  state.username = undefined;
+  render(<BottomNav />);
+
+  fireEvent.click(screen.getByRole("button", { name: "New shortlist" }));
+
+  expect(state.push).toHaveBeenCalledWith("/theatres/new");
   expect(
-    screen.getAllByRole("link").map((link) => ({
-      name: link.getAttribute("aria-label"),
-      href: link.getAttribute("href"),
-    })),
-  ).toEqual([
-    { name: "Search", href: "/" },
-    { name: "My theatres", href: "/u/@alice" },
-    { name: "New shortlist", href: "/theatres/new" },
-    { name: "My watchlist", href: "/u/@alice/renamed" },
-    { name: "Oscars", href: "/oscars" },
-  ]);
+    document.getElementById("create-theatre-dialog")?.hasAttribute("open"),
+  ).toBe(false);
 });
 
 it.each([
   ["/", "Search"],
   ["/u/@alice", "My theatres"],
-  ["/theatres/new", "New shortlist"],
   ["/u/@alice/renamed", "My watchlist"],
   ["/oscars", "Oscars"],
 ])("marks only the current destination at %s", (pathname, label) => {
@@ -76,6 +122,12 @@ it.each([
   expect(
     screen.getByRole("link", { current: "page" }).getAttribute("aria-label"),
   ).toBe(label);
+});
+
+it("does not mark the direct-create fallback route as a navigation destination", () => {
+  state.pathname = "/theatres/new";
+  render(<BottomNav />);
+  expect(screen.queryByRole("link", { current: "page" })).toBeNull();
 });
 
 it("does not mark personal theatres as selected on other people's pages", () => {
