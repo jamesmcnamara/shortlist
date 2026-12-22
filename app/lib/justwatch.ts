@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MovieSourceError } from "./movie-source-error";
 import type {
   JustWatchAvailability,
   StreamingOffer,
@@ -123,11 +124,11 @@ export async function getAvailability(
     cache: "no-store",
   });
   if (!response.ok) {
-    throw new Error(`JustWatch returned ${response.status}.`);
+    throw new MovieSourceError(`JustWatch returned ${response.status}.`);
   }
   const body = responseSchema.safeParse(await response.json());
   if (!body.success) {
-    throw new Error("JustWatch returned an invalid response.", {
+    throw new MovieSourceError("JustWatch returned an invalid response.", {
       cause: body.error,
     });
   }
@@ -138,7 +139,7 @@ export async function getAvailability(
     .find((node) => String(node.content.externalIds.tmdbId) === String(tmdbId));
   const rawOffers = z.array(offerSchema).safeParse(movie ? movie.offers : []);
   if (!rawOffers.success) {
-    throw new Error("JustWatch returned an invalid offer list.", {
+    throw new MovieSourceError("JustWatch returned an invalid offer list.", {
       cause: rawOffers.error,
     });
   }

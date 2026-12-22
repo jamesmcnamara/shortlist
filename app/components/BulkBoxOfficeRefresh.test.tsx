@@ -34,9 +34,9 @@ vi.mock("next/navigation", () => ({
 
 beforeEach(() => {
   mocks.list.mockReset().mockResolvedValue([
-    { movieId: 1, completed: false },
-    { movieId: 2, completed: true },
-    { movieId: 1, completed: true },
+    { movieId: 1, movie: { details: { title: "First movie" } } },
+    { movieId: 2, movie: { details: { title: "Second movie" } } },
+    { movieId: 1, movie: { details: { title: "First movie" } } },
   ]);
   mocks.refresh.mockReset().mockResolvedValue({ failed: [] });
   mocks.theatre.mockReset().mockReturnValue({
@@ -119,12 +119,24 @@ describe("bulk movie refresh", () => {
     );
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("alert").textContent).toContain(
-      "1 movie couldn't be refreshed",
+      "1 movie couldn't be fully refreshed",
     );
+    const details = screen.getByText("Error details").closest("details")!;
+    expect(details.open).toBe(false);
+    fireEvent.click(screen.getByText("Error details"));
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain("First movie");
+    expect(details.textContent).toContain("No IMDb ID (HTTP 400)");
+    expect(details.textContent).not.toContain("Second movie");
   });
 
   it("counts partial integration failures and continues with the next movie", async () => {
-    mocks.refresh.mockResolvedValueOnce({ failed: ["IMDb trivia"] });
+    mocks.refresh.mockResolvedValueOnce({
+      failed: ["IMDb trivia"],
+      failureDetails: [
+        { source: "IMDb trivia", message: "The request timed out." },
+      ],
+    });
     menu();
     start();
     await waitFor(() =>
@@ -134,8 +146,12 @@ describe("bulk movie refresh", () => {
     );
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("alert").textContent).toContain(
-      "1 movie couldn't be refreshed",
+      "1 movie couldn't be fully refreshed",
     );
+    fireEvent.click(screen.getByText("Error details"));
+    expect(
+      screen.getByText("IMDb trivia: The request timed out."),
+    ).toBeTruthy();
   });
 
   it("stops if access is lost", async () => {
@@ -143,8 +159,12 @@ describe("bulk movie refresh", () => {
     menu();
     start();
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toBe("Access denied"),
+      expect(screen.getByRole("alert").textContent).toContain(
+        "Refresh stopped",
+      ),
     );
+    fireEvent.click(screen.getByText("Error details"));
+    expect(screen.getByText("Access denied (HTTP 401)")).toBeTruthy();
     expect(mocks.refresh).toHaveBeenCalledOnce();
   });
 
@@ -152,14 +172,17 @@ describe("bulk movie refresh", () => {
     mocks.list.mockRejectedValueOnce(new Error("Couldn't load this theatre"));
     menu();
     start();
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Couldn't load this theatre",
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Refresh stopped",
     );
+    fireEvent.click(screen.getByText("Error details"));
+    expect(screen.getByText("Couldn't load this theatre")).toBeTruthy();
     expect(mocks.refresh).not.toHaveBeenCalled();
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: /Refresh movies/i }));
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Error details")).toBeNull();
   });
 
   it("handles an empty theatre without requests or a stuck progress bar", async () => {

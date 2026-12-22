@@ -1,6 +1,7 @@
 import { z } from "zod";
 import uniqBy from "lodash/uniqBy.js";
 import { imdbId } from "./box-office";
+import { MovieSourceError } from "./movie-source-error";
 
 export interface MovieTrivia {
   url: string;
@@ -29,13 +30,15 @@ const responseSchema = z.object({
 export function parseTrivia(data: unknown, id: string): MovieTrivia {
   const { data: trivia } = responseSchema.parse(data);
   if (trivia.id !== imdbId.parse(id)) {
-    throw new Error("Crawlora returned trivia for a different movie.");
+    throw new MovieSourceError(
+      "Crawlora returned trivia for a different movie.",
+    );
   }
   if (
     trivia.has_more ||
     (trivia.total !== undefined && trivia.total > trivia.facts.length)
   ) {
-    throw new Error("Crawlora returned incomplete IMDb trivia.");
+    throw new MovieSourceError("Crawlora returned incomplete IMDb trivia.");
   }
   return {
     url: `https://www.imdb.com/title/${id}/trivia/`,
@@ -47,7 +50,8 @@ export function parseTrivia(data: unknown, id: string): MovieTrivia {
 export async function getTrivia(id: string): Promise<MovieTrivia> {
   const validatedId = imdbId.parse(id);
   const apiKey = process.env.CRAWLORA_API_KEY?.trim();
-  if (!apiKey) throw new Error("CRAWLORA_API_KEY is required for IMDb trivia.");
+  if (!apiKey)
+    throw new MovieSourceError("CRAWLORA_API_KEY is required for IMDb trivia.");
   const url = new URL("https://api.crawlora.net/api/v1/imdb/title/trivia");
   url.searchParams.set("id", validatedId);
   const response = await fetch(url.toString(), {
@@ -57,7 +61,9 @@ export async function getTrivia(id: string): Promise<MovieTrivia> {
     cache: "no-store",
   });
   if (response.status !== 200) {
-    throw new Error(`Crawlora IMDb trivia returned ${response.status}.`);
+    throw new MovieSourceError(
+      `Crawlora IMDb trivia returned ${response.status}.`,
+    );
   }
   return parseTrivia(await response.json(), id);
 }

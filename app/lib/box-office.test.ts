@@ -7,6 +7,11 @@ const html = readFileSync(
   "utf8",
 );
 const ID = "tt0816692";
+const DUNE_ID = "tt31378509";
+const titleTotals = readFileSync(
+  new URL("./fixtures/box-office-title-totals.html", import.meta.url),
+  "utf8",
+);
 const TITLE_URL = `https://www.boxofficemojo.com/title/${ID}/`;
 const response = (body = html) =>
   new Response(body, {
@@ -19,6 +24,46 @@ afterEach(() => {
 });
 
 describe("Box Office Mojo parsing", () => {
+  it("reads the current Dune: Part Three totals, not the original release or opening weekend", () => {
+    expect(parseBoxOffice(titleTotals, DUNE_ID)).toMatchObject({
+      budget: null,
+      domesticGross: 78_001_145,
+      internationalGross: 103_000_000,
+      worldwideGross: 181_001_145,
+    });
+  });
+
+  it("supports the current all-releases label and budget on a credits page", () => {
+    const credits = titleTotals
+      .replace(`${DUNE_ID}/`, `${DUNE_ID}/credits/`)
+      .replace(">Worldwide<", ">Worldwide (all releases)<")
+      .replace("$103,000,000", "–")
+      .replace(
+        "</div>\n<h3>",
+        '<div class="mojo-hero-budget"><span class="mojo-hero-total-label">Budget:</span><span class="money mojo-hero-budget-value">$165,000,000</span></div></div>\n<h3>',
+      );
+    expect(parseBoxOffice(credits, DUNE_ID)).toMatchObject({
+      url: `https://www.boxofficemojo.com/title/${DUNE_ID}/credits/`,
+      budget: 165_000_000,
+      internationalGross: null,
+      worldwideGross: 181_001_145,
+    });
+  });
+
+  it.each([
+    [
+      "release-only label",
+      titleTotals.replace(">Worldwide<", ">Worldwide (original release)<"),
+    ],
+    [
+      "missing total",
+      titleTotals.replace("mojo-hero-total-value", "unexpected-value"),
+    ],
+    ["invalid amount", titleTotals.replace("$181,001,145", "EUR 181,001,145")],
+  ])("rejects a current summary with %s", (_name, body) => {
+    expect(() => parseBoxOffice(body, DUNE_ID)).toThrow();
+  });
+
   it("reads lifetime totals and budget, not opening weekend or original release", () => {
     expect(parseBoxOffice(html, ID)).toEqual({
       source: "boxofficemojo",

@@ -543,7 +543,8 @@ refresh it without joining a list. Signed-out requests are rejected and hide
 the gesture. No owner-only setting is needed. TMDB and MDBList use their existing
 credentials; trivia requires the server-side `CRAWLORA_API_KEY`.
 
-The response is `{ movie, failed }`. Successful integrations save their updates
+The response is `{ movie, failed, failureDetails }`; `failureDetails` includes
+the source and a user-safe reason. Successful integrations save their updates
 even if another fails; failed integrations retain their saved snapshots.
 Partial failures are named in the movie view, not presented as complete
 success. The existing Wikipedia-budget fallback behavior described below
@@ -553,7 +554,8 @@ revalidates through the shared client cache.
 **Menu > Extra Settings > Refresh movies** applies the same action once per
 movie in the current theatre, including Watched. The bottom drawer shows real,
 sequential completion progress. Partial failures count as failed movies; other
-movies continue, while lost access stops the batch. Dismiss and reopen the
+movies continue, while lost access stops the batch. Open **Error details** to
+see the affected movies and the provider or request errors. Dismiss and reopen the
 drawer without stopping it. Keep the page open: navigating away stops further
 requests. Restart from the menu to retry.
 
@@ -575,8 +577,9 @@ standings, and comparisons use the same figures.
 Budget precedence is manual, Mojo (an explicit zero counts), positive
 whole-dollar TMDB budget, then Wikipedia. `budgetSource` identifies the winning
 source and is absent when no budget is available. Grosses, source URL, and fetch
-time come only from Mojo. Its scraper reads the **All Releases** summary,
-including re-releases, not an individual release's totals. Missing amounts are
+time come only from Mojo. Its scraper reads the lifetime totals at the top
+of the title page (or the legacy **All Releases** summary), including
+re-releases, not the original release or opening weekend. Missing amounts are
 `null`, not zero. A failed Mojo scrape does not overwrite saved snapshots.
 Mojo sometimes redirects older films to their own `/credits/` page. The scraper
 allows that single redirect and reads the same lifetime summary there, even

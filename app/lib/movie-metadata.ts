@@ -15,6 +15,7 @@ import * as justwatch from "./justwatch";
 import { getWikipediaUrl } from "./wikipedia";
 import { serializeMovie } from "./movie";
 import { validTmdbBudget } from "./box-office";
+import { MovieSourceError } from "./movie-source-error";
 
 let client: TMDB | null = null;
 
@@ -312,7 +313,7 @@ export const setMovieProviderForTesting = (next: MovieMetadataProvider) => {
 
 /** Movie metadata shaped for the (global) movies cache table. */
 
-export class MdbRateLimitError extends Error {
+export class MdbRateLimitError extends MovieSourceError {
   constructor() {
     super("MDBList returned 429.");
     this.name = "MdbRateLimitError";
@@ -321,14 +322,15 @@ export class MdbRateLimitError extends Error {
 
 async function getMdbRatings(tmdbId: number): Promise<MovieRatings> {
   const apiKey = process.env.MDB_API_KEY;
-  if (!apiKey) throw new Error("MDB API credentials are not configured.");
+  if (!apiKey)
+    throw new MovieSourceError("MDB API credentials are not configured.");
 
   const response = await fetch(
     `https://api.mdblist.com/tmdb/movie/${tmdbId}?apikey=${encodeURIComponent(apiKey)}`,
   );
   if (response.status === 429) throw new MdbRateLimitError();
   if (!response.ok) {
-    throw new Error(`MDBList returned ${response.status}.`);
+    throw new MovieSourceError(`MDBList returned ${response.status}.`);
   }
 
   const { ratings, ...raw }: MDBResponse = await response.json();

@@ -49,3 +49,33 @@
   color: var(--danger);
   font-size: 0.75rem;
 }
+
+.details {
+  flex-basis: 100%;
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.details summary {
+  width: fit-content;
+  padding-block: 0.5rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.failures {
+  max-height: min(40dvh, 16rem);
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+ul.failures {
+  padding-inline-start: 1.25rem;
+}
+
+.failures li + li {
+  margin-block-start: 0.5rem;
+}

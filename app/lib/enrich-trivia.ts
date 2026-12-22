@@ -4,6 +4,7 @@ import { getDb } from "@/src/db/client";
 import { movies } from "@/src/db/schema";
 import { imdbId } from "./box-office";
 import { findMovieById } from "./movie-metadata";
+import { MovieSourceError } from "./movie-source-error";
 import { getTrivia } from "./trivia";
 
 const ratingsIds = z.object({
@@ -16,7 +17,7 @@ export async function refreshTrivia(movieId: number) {
   const id =
     imdbId.safeParse(movie.details.imdb_id).data ??
     ratingsIds.safeParse(movie.ratings).data?.raw.ids.imdb;
-  if (!id) throw new Error("This movie has no IMDb ID for trivia.");
+  if (!id) throw new MovieSourceError("This movie has no IMDb ID for trivia.");
   const trivia = await getTrivia(id);
   await getDb()
     .update(movies)

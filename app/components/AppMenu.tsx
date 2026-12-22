@@ -122,10 +122,15 @@ export function AppMenu({ theatre, additionalMenuItems }: AppMenuProps) {
               name: "movies",
               label: "movies",
               refresh: async (id, signal) => {
-                const { failed } = await api.movies.refresh(id, signal);
-                if (failed.length) {
-                  throw new Error(`Couldn't refresh ${failed.join(", ")}.`);
-                }
+                const { failed, failureDetails } = await api.movies.refresh(
+                  id,
+                  signal,
+                );
+                return (
+                  failureDetails?.map(
+                    ({ source, message }) => `${source}: ${message}`,
+                  ) ?? failed.map((source) => `Couldn't refresh ${source}.`)
+                );
               },
             }}
             buttonClassName={styles.menuItem}

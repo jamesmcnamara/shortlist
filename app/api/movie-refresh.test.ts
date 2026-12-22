@@ -193,9 +193,15 @@ describe("unified movie refresh", () => {
         throw new Error("Offline");
       return normalFetch(url, init);
     });
-    mocks.tmdb.mockRejectedValue(new Error("TMDB unavailable"));
+    mocks.tmdb.mockRejectedValue(new Error("Internal TMDB diagnostic"));
     const result = await (await refresh()).json();
     expect(result.failed).toEqual(["TMDB", "JustWatch", "IMDb trivia"]);
+    expect(result.failureDetails).toEqual([
+      { source: "TMDB", message: "Could not update this source." },
+      { source: "JustWatch", message: "Could not update this source." },
+      { source: "IMDb trivia", message: "Crawlora IMDb trivia returned 403." },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("Internal TMDB diagnostic");
     expect(result.movie).toMatchObject({
       details: {
         title: "Old title",

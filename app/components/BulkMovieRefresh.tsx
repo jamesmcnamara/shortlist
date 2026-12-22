@@ -12,20 +12,26 @@ import { when } from "../lib/utils";
 interface BulkMovieService {
   name: string;
   label: string;
-  refresh(id: number, signal: AbortSignal): Promise<unknown>;
+  refresh(id: number, signal: AbortSignal): Promise<string[]>;
+}
+
+interface MovieFailure {
+  id: number;
+  title: string;
+  messages: string[];
 }
 
 interface Progress {
   completed: number;
   total?: number;
-  failed: number;
+  failures: MovieFailure[];
   running: boolean;
   error: string;
 }
 
 const INITIAL: Progress = {
   completed: 0,
-  failed: 0,
+  failures: [],
   running: false,
   error: "",
 };
@@ -48,15 +54,11 @@ export function BulkMovieRefresh({
   const controller = useRef<AbortController | null>(null);
   const reducedMotion = useReducedMotion();
 
-  async function refreshMovie(id: number, signal: AbortSignal) {
-    try {
-      await refresh(id, signal);
-    } catch (error) {
-      setProgress(mod("failed")(inc));
-      if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
-        throw error;
-      }
-    }
+  function recordFailure(failure: MovieFailure) {
+    setProgress((previous) => ({
+      ...previous,
+      failures: [...previous.failures, failure],
+    }));
   }
 
   useEffect(() => () => controller.current?.abort(), []);
@@ -71,25 +73,38 @@ export function BulkMovieRefresh({
     setProgress(set("running")(true)(INITIAL));
     try {
       const nominations = await client.nominations.list(current.signal);
-      const ids = [...new Set(nominations.map(({ movieId }) => movieId))];
+      const movies = new Map(
+        nominations.map(({ movieId, movie }) => [
+          movieId,
+          movie?.details.title || `Movie #${movieId}`,
+        ]),
+      );
       if (current.signal.aborted) return;
-      setProgress(set("total")(ids.length));
+      setProgress(set("total")(movies.size));
 
-      for (const id of ids) {
+      for (const [id, title] of movies) {
         if (current.signal.aborted) break;
-        await refreshMovie(id, current.signal);
+        try {
+          const messages = await refresh(id, current.signal);
+          if (!current.signal.aborted && messages.length) {
+            recordFailure({ id, title, messages });
+          }
+        } catch (error) {
+          if (current.signal.aborted) return;
+          recordFailure({ id, title, messages: [describeError(error)] });
+          if (
+            error instanceof ApiError &&
+            [401, 403, 404].includes(error.status)
+          ) {
+            throw error;
+          }
+        }
         if (current.signal.aborted) return;
         setProgress(mod("completed")(inc));
       }
     } catch (error) {
       if (!current.signal.aborted) {
-        setProgress(
-          set("error")(
-            error instanceof Error
-              ? error.message
-              : `Couldn't refresh ${label} data. Try again.`,
-          ),
-        );
+        setProgress(set("error")(describeError(error)));
       }
     } finally {
       if (!current.signal.aborted) {
@@ -158,6 +173,23 @@ export function BulkMovieRefresh({
                     {progressText.status}
                   </p>
                 )}
+                {(progress.error || progress.failures.length > 0) && (
+                  <details className={styles.details}>
+                    <summary>Error details</summary>
+                    {progress.failures.length > 0 ? (
+                      <ul className={styles.failures}>
+                        {progress.failures.map(({ id, title, messages }) => (
+                          <li key={id}>
+                            <strong>{title}</strong>
+                            <div>{messages.join(" ")}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className={styles.failures}>{progress.error}</p>
+                    )}
+                  </details>
+                )}
               </motion.div>
             )}
           </AnimatePresence>,
@@ -178,13 +210,13 @@ const getProgressText = (progress: Progress, name: string): ProgressText => ({
   role: getProgressRole(progress),
   label: getProgressLabel(progress, name),
   percent: getProgressPercent(progress),
-  status: when(progress.error || progress.failed > 0 || progress.total === 0)(
-    getProgressStatus(progress),
-  ),
+  status: when(
+    progress.error || progress.failures.length > 0 || progress.total === 0,
+  )(getProgressStatus(progress)),
 });
 
 const getProgressRole = (progress: Progress): string => {
-  if (progress.error || progress.failed > 0) return "alert";
+  if (progress.error || progress.failures.length > 0) return "alert";
   return "status";
 };
 
@@ -196,13 +228,14 @@ const getProgressPercent = (progress: Progress): number =>
       : Math.floor((progress.completed / progress.total) * 100);
 
 const getProgressStatus = (progress: Progress): string => {
+  const failed = progress.failures.length;
   switch (true) {
     case !!progress.error:
-      return progress.error;
+      return "Refresh stopped. Retry from the menu.";
     case progress.total === 0:
       return "No movies to refresh.";
-    case progress.failed > 0:
-      return `${progress.failed} ${progress.failed === 1 ? "movie couldn't" : "movies couldn't"} be refreshed. Retry from the menu.`;
+    case failed > 0:
+      return `${failed} ${failed === 1 ? "movie couldn't" : "movies couldn't"} be fully refreshed.${progress.running ? "" : " Retry from the menu."}`;
     default:
       return "Refreshing movies...";
   }
@@ -213,4 +246,11 @@ const getProgressLabel = (progress: Progress, name: string) =>
     ? `Refreshing ${name}: ${progress.completed} of ${progress.total ?? "unknown"} movies checked`
     : progress.total === 0
       ? "No movies to refresh."
-      : `${name}: ${progress.completed} movies checked, ${progress.failed} failed`;
+      : `${name}: ${progress.completed} movies checked, ${progress.failures.length} failed`;
+
+const describeError = (error: unknown) =>
+  error instanceof ApiError
+    ? `${error.message} (HTTP ${error.status})`
+    : error instanceof Error
+      ? error.message
+      : "The refresh failed for an unknown reason.";

@@ -24,7 +24,7 @@ export async function POST(
     }
     return Response.json(await refreshMovie(movie));
   } catch (error) {
-    console.error("Unable to refresh movie.", error);
+    console.error(`Unable to refresh movie ${parsed.data}.`, error);
     return Response.json(
       { error: "Couldn't refresh this movie. Try again." },
       { status: 502 },

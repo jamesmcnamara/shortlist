@@ -1,5 +1,6 @@
 import { load } from "cheerio/slim";
 import { z } from "zod";
+import { MovieSourceError } from "./movie-source-error";
 
 export interface BoxOfficeData {
   source: keyof BoxOfficeSources;
@@ -66,6 +67,9 @@ const titleUrl = (id: string) =>
 
 const normalized = (text: string) => text.replace(/\s+/g, " ").trim();
 
+// Removes qualifiers such as "(all releases)" and "(43.1%)".
+const trailingQualifier = /\s*\([^)]*\)$/;
+
 function money(text: string): number | null {
   const value = normalized(text);
   if (!value || /^(?:-|\u2013|\u2014)$/.test(value)) return null;
@@ -89,38 +93,63 @@ export function parseBoxOffice(html: string, id: string): MojoBoxOfficeData {
     );
   }
 
-  const summary = $(".mojo-performance-summary-table");
+  const hero = $(".mojo-hero-totals");
+  const summary = hero.length ? hero : $(".mojo-performance-summary-table");
   if (
     summary.length !== 1 ||
-    normalized(summary.children("h2").text()) !== "All Releases"
+    (!hero.length &&
+      normalized(summary.children("h2").text()) !== "All Releases")
   ) {
-    throw new Error("Box Office Mojo lifetime summary was not found.");
+    throw new MovieSourceError(
+      "Box Office Mojo lifetime summary was not found.",
+    );
   }
 
+  const grossRows = hero.length
+    ? hero.find(".mojo-hero-total")
+    : summary.children("div");
   const gross = (label: string) => {
-    const rows = summary
-      .children("div")
-      .filter(
-        (_index, row) =>
-          normalized($(row).children("span").first().text()).replace(
-            /\s*\([^)]*\)$/,
-            "",
-          ) === label,
+    const rows = grossRows.filter((_index, row) => {
+      const heading = hero.length
+        ? $(row).children(".mojo-hero-total-label")
+        : $(row).children("span").first();
+      const text = normalized(heading.text());
+      if (hero.length && label === "Worldwide") {
+        return text === label || text === "Worldwide (all releases)";
+      }
+      return text.replace(trailingQualifier, "") === label;
+    });
+    const amount = hero.length
+      ? rows.children(".mojo-hero-total-value")
+      : rows.children("span").eq(1);
+    if (
+      rows.length !== 1 ||
+      amount.length !== 1 ||
+      (!hero.length && rows.children("span").length !== 2)
+    ) {
+      throw new MovieSourceError(
+        `Box Office Mojo ${label} total was not found.`,
       );
-    if (rows.length !== 1 || rows.children("span").length !== 2) {
-      throw new Error(`Box Office Mojo ${label} total was not found.`);
     }
-    return money(rows.children("span").last().text());
+    return money(amount.text());
   };
 
-  const budget = $(".mojo-summary-values")
-    .children("div")
-    .filter(
-      (_index, row) =>
-        normalized($(row).children("span").first().text()) === "Budget",
-    );
+  const budget = hero.length
+    ? hero.children(".mojo-hero-budget")
+    : $(".mojo-summary-values")
+        .children("div")
+        .filter(
+          (_index, row) =>
+            normalized($(row).children("span").first().text()) === "Budget",
+        );
   if (budget.length > 1) {
     throw new Error("Box Office Mojo returned multiple budgets.");
+  }
+  const budgetAmount = hero.length
+    ? budget.children(".mojo-hero-budget-value")
+    : budget.children("span").last();
+  if (hero.length && budget.length && budgetAmount.length !== 1) {
+    throw new MovieSourceError("Box Office Mojo budget amount was not found.");
   }
 
   return {
@@ -128,7 +157,7 @@ export function parseBoxOffice(html: string, id: string): MojoBoxOfficeData {
     url: canonical,
     fetchedAt: new Date().toISOString(),
     currency: "USD",
-    budget: budget.length ? money(budget.children("span").last().text()) : null,
+    budget: money(budgetAmount.text()),
     domesticGross: gross("Domestic"),
     internationalGross: gross("International"),
     worldwideGross: gross("Worldwide"),
@@ -152,7 +181,7 @@ export async function getBoxOffice(id: string): Promise<MojoBoxOfficeData> {
     response = await fetch(`${url}credits/`, options);
   }
   if (!response.ok) {
-    throw new Error(`Box Office Mojo returned ${response.status}.`);
+    throw new MovieSourceError(`Box Office Mojo returned ${response.status}.`);
   }
   if (!response.headers.get("content-type")?.includes("text/html")) {
     throw new Error("Box Office Mojo did not return HTML.");
