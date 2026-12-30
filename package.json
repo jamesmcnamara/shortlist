@@ -71,6 +71,7 @@
     "@types/react-dom": "^19.1.0",
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.1",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^30.0.1",
     "neonctl": "^3.6.0",
     "postcss": "^8.5.31",
