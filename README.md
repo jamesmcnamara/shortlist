@@ -516,6 +516,30 @@ The Shawshank Redemption. Automated tests use synthetic contract fixtures.
 Crawlora is a third-party service with its own pricing and availability;
 check applicable terms before using or redistributing its data.
 
+### If you liked this
+
+Movie details and theatre discussions show an **If you liked this** section:
+follow-up movies people recommend, each with an optional reason. Recommendations
+belong to the movie, not a nomination or theatre, so they appear wherever that
+movie opens and never reveal which theatre they came from. They point one way:
+recommending B from A does not recommend A from B.
+
+Rows live in the `recommendations` table (migration
+`0037_movie_recommendations.sql`) as source movie, recommended movie, author and
+reason. The database blocks self-recommendations and a second
+recommendation of the same movie by the same person. Different people's
+recommendations of one movie are merged into a single card only for display:
+`GET /api/movies/:movieId/recommendations` returns them grouped, most recommended
+first, with the viewer's own reason leading each card.
+
+Anyone, including signed-out visitors, can read recommendations. Signed-in users
+can add them and edit or remove only their own (`POST`, `PATCH`, `DELETE` on the
+same route). Signed-out visitors don't see the section until a movie has a
+recommendation. **+ Recommend** opens TMDB search, then the same detail-and-note
+screen used to add a movie to a theatre. Picking a movie you already recommended
+edits your existing reason. Search saves the chosen movie so it gets its own page,
+but it isn't added to any list.
+
 ### Refreshing movie data
 
 Nomination returns before fetching box-office and trivia data. The client starts
@@ -685,7 +709,9 @@ Successful API writes refresh the shared theatre queries automatically. This is
 deliberately broad: watched status and membership changes can affect multiple
 theatres. Reads are deduplicated, and inactive queries refresh on their next mount.
 New reads belong in `app/lib/data/queries.ts`; writes should keep using
-`app/lib/api.ts` so cache invalidation stays centralized.
+`app/lib/api.ts` so cache invalidation stays centralized. Per-movie reads under
+`/api/movies/` stay in memory rather than `localStorage`, and the components that
+write them revalidate their own query.
 
 Theatre HTML is a data-free shell. User theatre pages and individual list reads
 are available without a session; list curation routes require admin membership, while personal
@@ -921,6 +947,18 @@ them. Run `node scripts/check-lockfile.mjs` to check the working-tree lockfile.
 The package uses ES modules (`"type": "module"`), including the TypeScript refresh
 commands run through `tsx`. Use ESM imports in scripts; files that specifically
 need CommonJS must use the `.cjs` extension.
+
+### Storybook
+
+Run `npm run storybook` and open <http://localhost:6006> to browse component
+states without a database or sign-in. Stories live next to their components as
+`*.stories.tsx`. The viewport menu includes the four Fold reference sizes, with
+the closed portrait Fold as the default.
+
+Stories pick who is signed in by mocking `useDataSession`
+(`.storybook/preview.ts` registers the module mock) and fake API responses by
+replacing `fetch` in a `beforeEach`. See
+`app/components/Recommendations/Recommendations.stories.tsx`.
 
 ### Refreshing dev and the browser test account
 

@@ -13,6 +13,10 @@ import type {
 import type { MovieDetails, Nomination } from "@/src/db/schema";
 import streamingStyles from "./Streaming.module.css";
 
+vi.mock("@/app/components/Recommendations/Recommendations", () => ({
+  Recommendations: () => null,
+}));
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/lib/auth/client", () => ({
   authClient: { useSession: () => ({ data: { user: { name: "User" } } }) },

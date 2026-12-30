@@ -18,6 +18,10 @@ import type { MovieImportResult } from "@/app/lib/bulk-movie-import";
 import { VOTES_SORT } from "@/app/lib/extensions/movieclub/view";
 import type { SortOption, ViewState } from "@/app/lib/view";
 
+vi.mock("@/app/components/Recommendations/Recommendations", () => ({
+  Recommendations: () => null,
+}));
+
 const { push, celebrate } = vi.hoisted(() => ({
   push: vi.fn(),
   celebrate: vi.fn(),

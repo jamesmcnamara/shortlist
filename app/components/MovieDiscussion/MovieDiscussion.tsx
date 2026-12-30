@@ -9,9 +9,11 @@ import classnames from "classnames";
 import { groupBy } from "lodash";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useState } from "react";
 import { MovieRefresh } from "../MovieRefresh";
 import { Trivia } from "../Trivia";
 import { Oscars } from "../Oscars";
+import { Recommendations } from "../Recommendations/Recommendations";
 import { EditableComment } from "./EditableComment";
 import styles from "./MovieDiscussion.module.css";
 import { NomComs } from "./NomComs";
@@ -46,7 +48,8 @@ export function MovieDiscussion({
     nominator,
     seenBy,
   } = nomination;
-  const drawerRef = useClickOutside<HTMLElement>(onClose);
+  const [isRecommending, setIsRecommending] = useState(false);
+  const drawerRef = useClickOutside<HTMLElement>(onClose, !isRecommending);
   return (
     <motion.div
       className={styles.discussionDrawer}
@@ -179,6 +182,12 @@ export function MovieDiscussion({
             currentUserId={currentUserId}
             onAddComment={onAddNomCom}
             onUpdateComment={onUpdateNomCom}
+          />
+          <Recommendations
+            movie={nomination.movie}
+            className={styles.recommendations}
+            titleClassName={styles.recommendationsTitle}
+            onRecommendingChange={setIsRecommending}
           />
         </MovieRefresh>
       </section>

@@ -40,6 +40,14 @@ export function useTheatresForMovies(movieIds: number[]) {
   );
 }
 
+export function useRecommendations(movieId: number) {
+  return useQuery(
+    `/api/movies/${movieId}/recommendations`,
+    () => api.movies.recommendations(movieId).list(),
+    { requiresUser: false },
+  );
+}
+
 export function useTheatreDetail(theatreId: string) {
   return useQuery(
     `/api/theatres/${encodeURIComponent(theatreId)}`,

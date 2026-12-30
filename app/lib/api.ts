@@ -18,6 +18,7 @@ import type { JustWatchAvailability } from "./justwatch-types";
 import type { BoxOfficeData } from "./box-office";
 import type { MovieRefreshResult } from "./refresh-movie";
 import type { MovieSearchPage } from "./movie-metadata";
+import type { RecommendationGroup } from "./recommendations";
 
 export const errorResponse = z.object({ error: z.string() });
 
@@ -164,6 +165,24 @@ export const api = {
       signal?: AbortSignal,
     ): Promise<MovieRefreshResult> =>
       request(`/api/movies/${movieId}/refresh`, { method: "POST", signal }),
+    recommendations: (movieId: number) => {
+      const base = `/api/movies/${movieId}/recommendations`;
+      return {
+        list: (): Promise<RecommendationGroup[]> => request(base),
+        create: (recommendedMovieId: number, reason: string): Promise<void> =>
+          request(base, {
+            method: "POST",
+            body: JSON.stringify({ recommendedMovieId, reason }),
+          }),
+        update: (id: number, reason: string): Promise<void> =>
+          request(base, {
+            method: "PATCH",
+            body: JSON.stringify({ id, reason }),
+          }),
+        delete: (id: number): Promise<void> =>
+          request(`${base}?id=${id}`, { method: "DELETE" }),
+      };
+    },
   },
   push: {
     subscribe: (subscription: PushSubscriptionJSON): Promise<void> =>

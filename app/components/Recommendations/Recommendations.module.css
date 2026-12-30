@@ -1,0 +1,276 @@
+.recommendations {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.recommend {
+  flex: none;
+  min-height: 2rem;
+  padding: 0.3125rem 0.8125rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-dark);
+  font: inherit;
+  font-size: 0.8625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recommend:hover {
+  background: var(--text);
+}
+
+.recommend:focus-visible,
+.retry:focus-visible,
+.more:focus-visible,
+.remove:focus-visible,
+.movie:focus-visible,
+.cancelSearch:focus-visible,
+.result:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--surface);
+}
+
+.movie {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  border-radius: 0.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.poster {
+  flex: none;
+  width: 2.5rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  object-fit: cover;
+}
+
+.movieCopy {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.movieCopy strong {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.movie:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.movieCopy span {
+  color: var(--muted);
+  font-size: 0.8625rem;
+}
+
+.reasons {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.reasonContent {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.reasonContent > strong {
+  display: block;
+  color: var(--text-soft);
+  font-size: 0.7906rem;
+}
+
+.reason .reasonContent .remove {
+  margin-right: auto;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 0.6875rem;
+  background: var(--danger-wash);
+  color: var(--danger);
+  font-size: 0.7188rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.8625rem;
+}
+
+:global(html):has(.overlay) {
+  overflow-y: hidden;
+}
+
+.overlay {
+  position: fixed;
+  z-index: 55;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--page);
+}
+
+.search {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6875rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.625rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.searchInput::placeholder {
+  color: var(--muted-soft);
+}
+
+.searchInput:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.cancelSearch {
+  display: grid;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+  place-items: center;
+}
+
+.results {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results li + li {
+  border-top: 1px solid var(--border);
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover {
+  background: var(--accent-wash);
+}

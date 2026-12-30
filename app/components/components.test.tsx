@@ -18,6 +18,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/app/components/Recommendations/Recommendations", () => ({
+  Recommendations: () => null,
+}));
+
 const nomination: Nomination = {
   id: 1,
   theatreId: "theatre",

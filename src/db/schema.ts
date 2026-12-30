@@ -244,6 +244,44 @@ export const seen = pgTable(
   ],
 );
 
+/**
+ * "If you liked this": one person recommending a follow-up to a movie. It
+ * belongs to the movie, not any theatre, and only points one way.
+ */
+export const recommendations = pgTable(
+  "recommendations",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    movieId: integer("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    recommendedMovieId: integer("recommended_movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    reason: text(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("recommendations_movie_recommended_user_idx").on(
+      table.movieId,
+      table.recommendedMovieId,
+      table.userId,
+    ),
+    check(
+      "recommendations_not_self",
+      sql`${table.movieId} <> ${table.recommendedMovieId}`,
+    ),
+  ],
+);
+
 export type FeedbackCategory = "bug" | "feature" | "design" | "copy" | "other";
 
 export const feedback = pgTable("feedback", {

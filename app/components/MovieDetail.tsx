@@ -6,6 +6,7 @@ import styles from "./MovieDetail.module.css";
 import { MovieRefresh } from "./MovieRefresh";
 import { Oscars } from "./Oscars";
 import { Ratings } from "./Ratings";
+import { Recommendations } from "./Recommendations/Recommendations";
 import { Streaming } from "./Streaming";
 import { Trivia } from "./Trivia";
 
@@ -14,6 +15,7 @@ interface MovieDetailProps {
   onBack: () => void;
   onAdd?: (movie: Movie) => void;
   backLabel?: string;
+  showRecommendations?: boolean;
   children?: ReactNode;
 }
 
@@ -23,6 +25,7 @@ export function MovieDetail({
   onBack,
   onAdd,
   backLabel = "Back to search",
+  showRecommendations = true,
   children,
 }: MovieDetailProps) {
   const [movie, setMovie] = useState(initialMovie);
@@ -110,6 +113,14 @@ export function MovieDetail({
 
         {details.overview && (
           <p className={styles.overview}>{details.overview}</p>
+        )}
+
+        {showRecommendations && (
+          <Recommendations
+            movie={movie}
+            className={styles.section}
+            titleClassName={styles.sectionTitle}
+          />
         )}
 
         <div className={styles.section}>

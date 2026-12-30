@@ -12,6 +12,10 @@ import { MovieDetail } from "./MovieDetail";
 import { MovieDiscussion } from "./MovieDiscussion/MovieDiscussion";
 import { nomination } from "@/app/lib/fantasy-fixtures";
 
+vi.mock("@/app/components/Recommendations/Recommendations", () => ({
+  Recommendations: () => null,
+}));
+
 vi.mock("@/lib/auth/client", () => ({
   authClient: { useSession: () => ({ data: null }) },
 }));

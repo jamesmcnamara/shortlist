@@ -11,6 +11,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { nomination } from "@/app/lib/fantasy-fixtures";
 import { MovieNomination } from "./MovieNomination";
 
+vi.mock("@/app/components/Recommendations/Recommendations", () => ({
+  Recommendations: () => null,
+}));
+
 vi.mock("@/lib/auth/client", () => ({
   authClient: { useSession: () => ({ data: null }) },
 }));

@@ -11,3 +11,4 @@ public/sw.js
 public/sw.js.map
 next-env.d.ts
 letterboxd/
+storybook-static/
