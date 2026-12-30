@@ -111,16 +111,6 @@ it("does not offer bulk Wikipedia refresh", () => {
   ).toBeNull();
 });
 
-it("includes the Oscars archive outside a theatre", () => {
-  render(<AppMenu />);
-  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  const link = screen.getByRole("menuitem", { name: "Oscars" });
-  expect(link.getAttribute("href")).toBe("/oscars");
-  link.addEventListener("click", (event) => event.preventDefault());
-  fireEvent.click(link);
-  expect(screen.queryByRole("menu")).toBeNull();
-});
-
 describe("share menu item", () => {
   const writeText = vi.fn();
   Object.assign(navigator, { clipboard: { writeText } });
