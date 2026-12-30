@@ -81,12 +81,6 @@ export function Search() {
               )}
             </div>
 
-            {query.trim().length < 2 && !search.isLoading && (
-              <p className={styles.hint}>
-                Start typing to find a movie by title.
-              </p>
-            )}
-
             {query.length === 0 && recentMovies.length > 0 && (
               <section
                 className={styles.recents}
