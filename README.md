@@ -692,25 +692,26 @@ Mojo's terms before using or redistributing its data.
 
 ## Client data caching
 
-The home page, theatre pages, settings, and the theatre picker share an SWR cache
-backed by `localStorage`. Previously loaded content appears immediately after
-revisiting or reloading while SWR refreshes it in the background. It also
-refreshes on navigation, window focus, and reconnect. This is not offline
-storage: the app still needs the server to fetch current data.
+The home page, theatre pages, settings, and the theatre picker share an in-memory
+SWR cache. For signed-in users, it loads saved entries asynchronously from
+IndexedDB at startup, then refreshes them in the background. It also refreshes on
+navigation, window focus, and reconnect. If browser storage is unavailable, the
+app uses memory alone. The server is still needed for current data.
 
 `app/lib/data/` owns the provider, query hooks, loading/error boundary, and theatre
 actions. Components use these hooks and the existing API client, not SWR cache
 keys or invalidation calls. The provider survives navigation and creates a new
 cache on login, logout, or a session change. Access-denied responses hide cached
 content; temporary refresh failures retain it with an error and retry control.
-The saved cache is namespaced by user ID and stores only successful query data.
+The saved cache is namespaced by user ID and updates query data per entry.
+Search results and static data files are kept out of this persistent cache.
 
 Successful API writes refresh the shared theatre queries automatically. This is
 deliberately broad: watched status and membership changes can affect multiple
 theatres. Reads are deduplicated, and inactive queries refresh on their next mount.
 New reads belong in `app/lib/data/queries.ts`; writes should keep using
 `app/lib/api.ts` so cache invalidation stays centralized. Per-movie reads under
-`/api/movies/` stay in memory rather than `localStorage`, and the components that
+`/api/movies/` stay in memory rather than IndexedDB, and the components that
 write them revalidate their own query.
 
 Theatre HTML is a data-free shell. User theatre pages and individual list reads

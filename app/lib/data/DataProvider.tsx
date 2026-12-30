@@ -38,55 +38,59 @@ export const isAccessError = (error: unknown): error is ApiError =>
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const { data: session, isPending, error, refetch } = authClient.useSession();
-  const [cacheReady, setCacheReady] = useState(false);
   useDevServiceWorkerReset();
 
-  // Wait for hydration before enabling queries that can read localStorage.
-  // prevents accessing localStorage on the server
-  useEffect(() => setCacheReady(true), []);
-
   return (
-    <SessionContext.Provider
-      value={{
+    <SessionCache
+      key={JSON.stringify([session?.user.id, session?.session.id])}
+      session={{
         userId: session?.user.id,
         username: session?.user.username,
         isPending,
         error,
         retry: refetch,
-        cacheReady,
       }}
     >
-      <SessionCache
-        key={`${session?.session.id ?? "anonymous"}:${cacheReady}`}
-        userId={session?.user.id}
-      >
-        {children}
-      </SessionCache>
-    </SessionContext.Provider>
+      {children}
+    </SessionCache>
   );
 }
 
-function SessionCache({
-  children,
-  userId,
-}: {
+interface SessionCacheProps {
   children: React.ReactNode;
-  userId?: string;
-}) {
+  session: Omit<DataSession, "cacheReady">;
+}
+
+function SessionCache({ children, session }: SessionCacheProps) {
+  const [cache] = useState(() => createCacheProvider(session.userId));
+  const [cacheReady, setCacheReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void cache.hydrate().then(() => {
+      if (active) setCacheReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [cache]);
+
   const config = useMemo(
     () => ({
-      provider: () => createCacheProvider(userId),
+      provider: () => cache,
       shouldRetryOnError: (error: Error) => !isAccessError(error),
       errorRetryCount: 2,
     }),
-    [userId],
+    [cache],
   );
 
   return (
-    <SWRConfig value={config}>
-      <CacheSync />
-      {children}
-    </SWRConfig>
+    <SessionContext.Provider value={{ ...session, cacheReady }}>
+      <SWRConfig value={config}>
+        <CacheSync />
+        {children}
+      </SWRConfig>
+    </SessionContext.Provider>
   );
 }
 

@@ -9,6 +9,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SWRConfig } from "swr";
 import { api, ApiError } from "../api";
@@ -699,13 +700,18 @@ describe("shared data cache", () => {
   });
 
   it("restores the same user's protected movie-list cache after logout and a new login", async () => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("IDBKeyRange", IDBKeyRange);
     const secondLogin = deferred<Response>();
+    const reload = deferred<Response>();
     fetchMock
       .mockResolvedValueOnce(json([{ id: 1, name: "Private" }]))
-      .mockReturnValueOnce(secondLogin.promise);
-    const { result, rerender } = renderHook(() => useTheatresForMovies([1]), {
-      wrapper: Wrapper,
-    });
+      .mockReturnValueOnce(secondLogin.promise)
+      .mockReturnValueOnce(reload.promise);
+    const { result, rerender, unmount } = renderHook(
+      () => useTheatresForMovies([1]),
+      { wrapper: Wrapper },
+    );
     await waitFor(() => expect(result.current.data?.[0].name).toBe("Private"));
     auth.data = null;
     rerender();
@@ -716,7 +722,7 @@ describe("shared data cache", () => {
       user: { id: "alice", username: "alice" },
     };
     rerender();
-    expect(result.current.data?.[0].name).toBe("Private");
+    await waitFor(() => expect(result.current.data?.[0].name).toBe("Private"));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await act(async () =>
       secondLogin.resolve(json([{ id: 1, name: "New session" }])),
@@ -724,6 +730,42 @@ describe("shared data cache", () => {
     await waitFor(() =>
       expect(result.current.data?.[0].name).toBe("New session"),
     );
+
+    unmount();
+    const afterReload = renderHook(() => useTheatresForMovies([1]), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() =>
+      expect(afterReload.result.current.data?.[0].name).toBe("New session"),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await act(async () => reload.resolve(json([])));
+  });
+
+  it("still loads signed-in data when IndexedDB cannot be opened", async () => {
+    const factory = new IDBFactory();
+    const error = new DOMException("Storage is disabled", "SecurityError");
+    vi.spyOn(factory, "open").mockImplementation(() => {
+      throw error;
+    });
+    vi.stubGlobal("indexedDB", factory);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockResolvedValue(json([{ id: 1, name: "Private" }]));
+
+    try {
+      const { result } = renderHook(() => useTheatresForMovies([1]), {
+        wrapper: Wrapper,
+      });
+      await waitFor(() =>
+        expect(result.current.data?.[0].name).toBe("Private"),
+      );
+      expect(log).toHaveBeenCalledWith(
+        "Unable to open the saved SWR cache.",
+        error,
+      );
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("does not let an old account's in-flight write refresh the new account", async () => {
